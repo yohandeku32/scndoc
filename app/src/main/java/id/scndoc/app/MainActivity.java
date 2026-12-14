@@ -560,7 +560,7 @@ public class MainActivity extends Activity {
         }
         Menu menu=new Menu();
         if(editing)menu.row(R.drawable.ic_add,"Dokumen baru",this::newDocument);
-        menu.row(R.drawable.ic_convert,"PDF Toolbox",pdfTools::menu);
+        if(editing)menu.row(R.drawable.ic_toolbox,"PDF Toolbox",pdfTools::menu);
         menu.row(R.drawable.ic_camera,"Kamera biasa",this::camera);
         menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
         menu.divider();
@@ -645,6 +645,22 @@ public class MainActivity extends Activity {
         tile(first,"Edit",R.drawable.ic_pen,0xfff8f8f8,this::pick);
         tile(second,"Konversi",R.drawable.ic_convert,0xffe0f6df,()->pick(6));
         tile(second,"Folder",R.drawable.ic_folder,0xfffff4bd,this::folders);
+        LinearLayout toolbox=new LinearLayout(this);
+        toolbox.setGravity(Gravity.CENTER_VERTICAL);
+        toolbox.setPadding(dp(14),dp(12),dp(16),dp(12));
+        ImageView toolboxIcon=icon(R.drawable.ic_toolbox,0xff5437a5);
+        toolboxIcon.setBackground(shape(Color.WHITE,24));
+        toolbox.addView(toolboxIcon,dp(48),dp(48));
+        TextView toolboxTitle=text("PDF Toolbox",19,0xff16121e);
+        toolboxTitle.setTypeface(Typeface.create("sans-serif-medium",0));
+        toolboxTitle.setLetterSpacing(-.025f);
+        toolboxTitle.setPadding(dp(14),0,dp(4),0);
+        toolbox.addView(toolboxTitle,new LinearLayout.LayoutParams(0,-2,1));
+        toolbox.addView(icon(R.drawable.ic_next,0xff5437a5),dp(20),dp(20));
+        clickable(toolbox,pdfTools::menu,0xffeee8ff,24);
+        LinearLayout.LayoutParams toolboxLayout=new LinearLayout.LayoutParams(-1,-2);
+        toolboxLayout.setMargins(dp(3),dp(4),dp(3),0);
+        shortcuts.addView(toolbox,toolboxLayout);
         search=new EditText(this);
         search.setSingleLine();search.setTextSize(15);search.setTextColor(ink);
         search.setHint("Cari dokumen atau folder");search.setHintTextColor(secondary);
@@ -947,7 +963,7 @@ public class MainActivity extends Activity {
     void exportMenu(){exportMenu(null);}
     void exportMenu(File dir){
         Panel p=new Panel(this,"Ekspor",R.drawable.ic_convert,Panel.GREEN,false);
-        if(dir==null)p.row("PDF Toolbox",R.drawable.ic_grid,Panel.GREEN,pdfTools::menu);
+        if(dir==null)p.row("PDF Toolbox",R.drawable.ic_toolbox,Panel.GREEN,pdfTools::menu);
         Panel.Choice format=p.choose("Format",dir==null?new String[]{"PDF","JPG"}:new String[]{"PDF"},0);
         TextView info=text("",14,secondary);p.content.addView(info,-1,-2);
         Panel.Choice size=p.choose("Ukuran kertas",new String[]{"Asli","A4","F4"},paper);
@@ -1188,7 +1204,7 @@ public class MainActivity extends Activity {
         if(code==701){updates.permissionResult();return;}
         if(code==810){pdfTools.deliver(result,data);return;}
         if(code==811){if(result==RESULT_OK)signatures.imported(data);return;}
-        if(result!=RESULT_OK||code<1||code>7)return;
+        if(result!=RESULT_OK||code<1||code>PdfTools.MERGE)return;
         busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?"Menambahkan halaman…":"Menyimpan…");
         worker.execute(()->{
             ArrayList<File> added=new ArrayList<>();
@@ -1199,7 +1215,7 @@ public class MainActivity extends Activity {
                     if(scan==null||scan.getPages()==null)throw new IOException();
                     for(GmsDocumentScanningResult.Page page:scan.getPages())read(page.getImageUri(),added);
                 }else if(code==1)read(Capture.URI,added);
-                else if(code==2||code==6||code==7){
+                else if(code==2||code>=6){
                     ClipData clip=data.getClipData();
                     if(clip==null)read(data.getData(),added);
                     else for(int i=0;i<clip.getItemCount();i++)read(clip.getItemAt(i).getUri(),added);
@@ -1215,7 +1231,7 @@ public class MainActivity extends Activity {
                 message=(code==3||code==4)?export(data.getData(),code==3):"";
                 runOnUiThread(()->{
                     busy=false;
-                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();if(code==7&&!pages.isEmpty())pdfTools.menu();}
+                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();if(code>=PdfTools.ORDER&&!pages.isEmpty())pdfTools.afterPick(code);}
                     else{finishWork();label();toast(message);}
                 });
             }catch(Exception e){

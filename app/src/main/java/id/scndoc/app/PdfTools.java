@@ -18,19 +18,26 @@ final class PdfTools {
     final MainActivity a;
     File pending;
     PdfTools(MainActivity host){a=host;}
+    static final int ORDER=7, EXPORT=8, SPLIT=9, MERGE=10;
+    void afterPick(int tool){
+        if(tool==ORDER)order();
+        else if(tool==MERGE&&a.pages.size()<2)a.toast("Pilih Tambah untuk memasukkan berkas berikutnya.");
+        else options(tool==SPLIT?1:0);
+    }
+    void choose(int tool){
+        if(a.pages.isEmpty())a.pick(tool);
+        else if(tool==MERGE)a.pick();
+        else afterPick(tool);
+    }
     void menu(){
-        Panel p=new Panel(a,"PDF Toolbox",R.drawable.ic_convert,Panel.GREEN,false);
-        if(a.pages.isEmpty()){
-            p.row("Buka PDF atau gambar",R.drawable.ic_import_doc,a.teal,()->a.pick(7));
-            p.note("Pilih beberapa berkas sekaligus untuk menggabungkannya.");
-        }else{
-            p.row("Gabungkan berkas",R.drawable.ic_add,a.teal,a::pick);
-            p.row("Urutkan halaman",R.drawable.ic_grid,a.teal,this::order);
-            p.row("Ambil halaman tertentu",R.drawable.ic_doc,Panel.GREEN,()->options(0));
-            p.row("Pisahkan menjadi beberapa PDF",R.drawable.ic_convert,Panel.GREEN,()->options(1));
-            p.row("Kompres dan kunci PDF",R.drawable.ic_effects,Panel.GREEN,()->options(0));
-            p.row("Nomor halaman dan watermark",R.drawable.ic_pen,Panel.GREEN,()->options(0));
-        }
+        Panel p=new Panel(a,"PDF Toolbox",R.drawable.ic_toolbox,0xff5437a5,false);
+        if(a.pages.isEmpty())p.note("Pilih alat, lalu buka PDF atau gambar. Untuk menggabungkan, pilih beberapa berkas sekaligus.");
+        p.row("Gabungkan berkas",R.drawable.ic_add,a.teal,()->choose(MERGE));
+        p.row("Urutkan halaman",R.drawable.ic_grid,a.teal,()->choose(ORDER));
+        p.row("Ambil halaman tertentu",R.drawable.ic_doc,Panel.GREEN,()->choose(EXPORT));
+        p.row("Pisahkan menjadi beberapa PDF",R.drawable.ic_convert,Panel.GREEN,()->choose(SPLIT));
+        p.row("Kompres dan kunci PDF",R.drawable.ic_effects,Panel.GREEN,()->choose(EXPORT));
+        p.row("Nomor halaman dan watermark",R.drawable.ic_pen,Panel.GREEN,()->choose(EXPORT));
         p.note("Ekspor memakai gambar halaman. Teks PDF asli tidak dapat dicari setelah ekspor.");
         p.show();
     }
