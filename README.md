@@ -14,5 +14,3 @@ Every feature is free, and your scans stay watermark-free.
 - Copy text with on-device OCR and add a handwritten signature.
 - Resume editing from your local scan history.
 - Combine pages into a PDF or export a single page as JPG.
-
-To check for updates, open **⋮ → Periksa pembaruan** in the app.
