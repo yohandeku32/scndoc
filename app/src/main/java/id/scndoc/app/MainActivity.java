@@ -325,8 +325,8 @@ public class MainActivity extends Activity {
         topHome.addView(brand,new LinearLayout.LayoutParams(0,dp(56),1));
         action(topHome,R.drawable.ic_folder,"Folder dokumen",this::folders);
         action(topHome,R.drawable.ic_more,"Lainnya",()->new AlertDialog.Builder(this)
-            .setTitle("scndoc").setItems(new String[]{"Kamera biasa","Pengaturan","Periksa pembaruan"},(d,i)->{
-                if(i==0)camera();else if(i==1)settings();else updates.check(true);
+            .setTitle("scndoc").setItems(new String[]{"Kamera biasa","Pengaturan","Periksa pembaruan","Riwayat versi"},(d,i)->{
+                if(i==0)camera();else if(i==1)settings();else if(i==2)updates.check(true);else updates.history();
             }).show());
         topEdit=line(root);
         action(topEdit,R.drawable.ic_more,"Opsi dokumen",this::options);

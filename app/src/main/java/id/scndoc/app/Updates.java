@@ -31,6 +31,31 @@ final class Updates {
         c.setUseCaches(false);
         return c;
     }
+    void history(){
+        StringBuilder body=new StringBuilder();
+        try{
+            String[] files=host.getAssets().list("changes");
+            if(files==null)throw new IOException();
+            java.util.Arrays.sort(files,(a,b)->{
+                String[] x=a.replace(".txt","").split("[.]"),y=b.replace(".txt","").split("[.]");
+                for(int i=0;i<Math.min(x.length,y.length);i++){
+                    int cmp=Integer.compare(Integer.parseInt(y[i]),Integer.parseInt(x[i]));
+                    if(cmp!=0)return cmp;
+                }
+                return y.length-x.length;
+            });
+            for(String file:files){
+                body.append("scndoc ").append(file.replace(".txt","")).append("\n\n");
+                try(BufferedReader reader=new BufferedReader(new InputStreamReader(host.getAssets().open("changes/"+file),"UTF-8"))){
+                    String line;
+                    while((line=reader.readLine())!=null)body.append(line).append('\n');
+                }
+                body.append('\n');
+            }
+        }catch(IOException | NumberFormatException e){host.toast("Riwayat versi tidak tersedia");return;}
+        new AlertDialog.Builder(host).setTitle("Riwayat versi").setMessage(body.toString().trim())
+            .setPositiveButton("Tutup",null).show();
+    }
     void check(boolean manual){
         if(running){if(manual)host.toast("Pemeriksaan sedang berjalan");return;}
         if(!manual&&SystemClock.elapsedRealtime()<next)return;
@@ -52,12 +77,14 @@ final class Updates {
                 }finally{c.disconnect();}
                 String tag=release.getString("tag_name");
                 int code=UpdateVersion.code(tag);
+                String notes=release.isNull("body")?"":release.optString("body","").trim();
+                final String changes=notes.isEmpty()?"":"\n\nYang baru\n\n"+notes;
                 if(code>=local.getLongVersionCode()&&(host.getApplicationInfo().flags&ApplicationInfo.FLAG_DEBUGGABLE)!=0){
                     host.runOnUiThread(()->{
                         running=false;
                         if(!visible()||host.busy){next=0;return;}
                         new AlertDialog.Builder(host).setTitle("Versi stabil tersedia")
-                            .setMessage("Ini versi debug. Ekspor semua dokumen ke luar aplikasi sebelum beralih ke versi stabil karena tanda tangan berbeda.")
+                            .setMessage("Ini versi debug. Ekspor semua dokumen ke luar aplikasi sebelum beralih ke versi stabil karena tanda tangan berbeda."+changes)
                             .setPositiveButton("Lihat rilis",(d,i)->{
                                 try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/"+REPO+"/releases/latest")));}
                                 catch(Exception e){host.toast("Buka GitHub Releases scndoc");}
@@ -80,7 +107,7 @@ final class Updates {
                         if(!visible()||host.busy){next=0;return;}
                         String version=tag.substring(1,tag.lastIndexOf('-'));
                         new AlertDialog.Builder(host).setTitle("scndoc "+version+" tersedia")
-                            .setMessage("Versi saat ini "+local.versionName+" · Unduhan "+((length+1048575)/1048576)+" MB")
+                            .setMessage("Versi saat ini "+local.versionName+" · Unduhan "+((length+1048575)/1048576)+" MB"+changes)
                             .setNegativeButton("Nanti",null)
                             .setPositiveButton("Unduh",(d,j)->download(url,length,digest,local,code)).show();
                     });

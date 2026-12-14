@@ -1,0 +1,3 @@
+• Atur intensitas efek dari 0 sampai 100% untuk setiap halaman dengan pratinjau langsung.
+• Pilih resolusi 1600, 2200, atau 3000 piksel untuk pindai dan impor baru.
+• Tetapkan efek awal, kualitas JPG, dan ukuran kertas PDF melalui Pengaturan.
