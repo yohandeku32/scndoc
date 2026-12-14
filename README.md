@@ -1,16 +1,18 @@
 # scndoc
 
-Pemindai dokumen untuk Android 9 ke atas. Pindai dengan kamera atau buka berkas PDF, JPG, dan PNG.
+A free document scanner for Android 9 and up.
 
-**[Unduh APK](https://github.com/yohandeku32/scndoc/releases/latest/download/scndoc.apk)** · [Catatan rilis](https://github.com/yohandeku32/scndoc/releases)
+**No ads. No subscriptions. No in-app purchases.**  
+Every feature is free, and your scans stay watermark-free.
 
-## Fitur
+[**Download APK**](https://github.com/yohandeku32/scndoc/releases/latest/download/scndoc.apk) · [Release notes](https://github.com/yohandeku32/scndoc/releases) · [Build and release guide](docs/BUILD.md)
 
-- Deteksi tepi kertas dan koreksi perspektif otomatis.
-- Efek fotokopi, kecerahan, dan kontras per halaman.
-- Salin teks dengan OCR dan tambahkan tanda tangan.
-- Gabungkan halaman menjadi PDF atau simpan satu halaman sebagai JPG.
+## Features
 
-Untuk memperbarui aplikasi, pilih **⋮ → Periksa pembaruan**.
+- Scan with automatic edge detection and perspective correction, or import PDF, JPG, and PNG files.
+- Adjust brightness, contrast, and filter strength for each page.
+- Copy text with on-device OCR and add a handwritten signature.
+- Resume editing from your local scan history.
+- Combine pages into a PDF or export a single page as JPG.
 
-[Panduan build dan rilis](docs/BUILD.md)
+To check for updates, open **⋮ → Periksa pembaruan** in the app.
