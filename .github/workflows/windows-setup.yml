@@ -1,0 +1,22 @@
+name: Windows signing setup test
+on:
+  push:
+    paths: ['setup-release.ps1', '.github/workflows/windows-setup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - shell: powershell
+        run: .\setup-release.ps1 -SelfTest
+      - shell: pwsh
+        run: .\setup-release.ps1 -SelfTest

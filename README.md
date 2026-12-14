@@ -4,6 +4,10 @@
 
 Rilis stabil diterbitkan sebagai scndoc.apk pada GitHub Releases setelah tes dan build sukses di main, hanya bila rahasia SCNDOC_SIGNING tersedia dan tag versi baru. Naikkan versionCode serta versionName untuk setiap pembaruan. Aplikasi mengecek rilis publik ketika dibuka, maksimal sekali per menit selama proses berjalan. Menu lainnya menyediakan pemeriksaan manual. Tidak ada foto atau dokumen yang dikirim dalam pemeriksaan ini.
 
+### Penyiapan satu kali di Windows
+
+Gunakan GitHub CLI dan Android Studio atau JDK 17. Jalankan `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-release.ps1` dari folder proyek. Masuk sebagai pemilik repo jika diminta. Skrip menyimpan kunci di %LOCALAPPDATA%\scndoc-signing dan mengirim salinannya ke Actions Secrets. Simpan cadangan terenkripsi di tempat aman. Jangan bagikan isinya. Setelah build sukses, unduh scndoc.apk dari Releases.
+
 ### Penyiapan satu kali di Linux
 
 Pemilik repo menjalankan `bash setup-release.sh` dari checkout main dengan JDK, openssl dan GitHub CLI yang sudah login. Skrip membuat kunci di ~/.local/share/scndoc-signing, memasukkannya ke GitHub Actions Secrets dan memulai workflow. Simpan cadangan aman. Jangan commit atau bagikan kunci maupun kata sandi. Jangan izinkan kode tidak tepercaya masuk ke main.
