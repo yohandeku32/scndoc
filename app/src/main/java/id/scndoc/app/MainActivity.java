@@ -20,7 +20,113 @@ public class MainActivity extends Activity {
     final ArrayList<File> pages=new ArrayList<>();
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     LinearLayout root;
-    ImageView preview;
+    PagePreview preview;
+    final Edits edits=new Edits();
+    final String[] adjustments={"filter","strength","rotation","light","contrast"};
+    ImageView undoButton,redoButton;
+    HorizontalScrollView stripView;
+    LinearLayout film;
+    final ExecutorService thumbs=Executors.newSingleThreadExecutor();
+    final android.util.LruCache<String,Bitmap> thumbnails=new android.util.LruCache<String,Bitmap>(6*1024*1024){
+        protected int sizeOf(String key,Bitmap b){return b.getByteCount();}
+    };
+    Edits.State snapshot(){
+        Map<String,Integer> values=new HashMap<>();
+        for(File page:pages)for(String key:adjustments)
+            values.put(page.getName()+key,key.equals("strength")?strength(page):value(page,key));
+        return new Edits.State(pages,index,values);
+    }
+    void checkpoint(){
+        if(!pages.isEmpty())edits.save(snapshot());
+    }
+    void releaseUnused(boolean end){
+        List<File> old=edits.unused(pages,end);
+        if(!old.isEmpty())forgetPages(old);
+    }
+    void rewind(boolean redo){
+        Edits.State state=edits.step(snapshot(),redo);
+        if(state==null)return;
+        pages.clear();pages.addAll(state.pages);index=state.index;
+        SharedPreferences.Editor prefs=getPreferences(0).edit();
+        for(Map.Entry<String,Integer> e:state.values.entrySet())prefs.putInt(e.getKey(),e.getValue());
+        prefs.apply();
+        preview.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);show();
+    }
+    void navigate(int target){
+        if(busy||target<0||target>=pages.size()||target==index)return;
+        index=target;preview.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);show();
+    }
+    String thumbKey(File page){
+        StringBuilder key=new StringBuilder(page.getName());
+        for(String name:adjustments)key.append(':').append(name.equals("strength")?strength(page):value(page,name));
+        return key.toString();
+    }
+    void thumbnail(ImageView view,File page){
+        String key=thumbKey(page);
+        if(key.equals(view.getTag()))return;
+        view.setTag(key);
+        Bitmap cached=thumbnails.get(key);
+        if(cached!=null){view.setImageBitmap(cached);return;}
+        view.setImageDrawable(null);
+        thumbs.execute(()->{
+            if(Thread.currentThread().isInterrupted())return;
+            Bitmap b=thumbnails.get(key);
+            if(b==null){
+                if(!key.equals(thumbKey(page)))return;
+                b=render(page,value(page,"filter"),strength(page),false,256);
+                if(b==null||!key.equals(thumbKey(page)))return;
+                thumbnails.put(key,b);
+            }
+            Bitmap result=b;
+            runOnUiThread(()->{
+                if(!isDestroyed()&&key.equals(view.getTag())&&key.equals(thumbKey(page)))view.setImageBitmap(result);
+            });
+        });
+    }
+    void visibleThumbs(){
+        if(pages.size()<2||film.getChildCount()!=pages.size())return;
+        int first=Math.max(0,stripView.getScrollX()/dp(54)-2);
+        int end=Math.min(pages.size(),first+stripView.getWidth()/dp(54)+6);
+        for(int i=0;i<film.getChildCount();i++){
+            ImageView image=(ImageView)film.getChildAt(i);
+            if(i>=first&&i<end)thumbnail(image,pages.get(i));
+            else if(image.getTag()!=null){image.setTag(null);image.setImageDrawable(null);}
+        }
+    }
+    void filmstrip(){
+        undoButton.setEnabled(edits.canUndo());undoButton.setAlpha(edits.canUndo()?1f:.28f);
+        redoButton.setEnabled(edits.canRedo());redoButton.setAlpha(edits.canRedo()?1f:.28f);
+        stripView.setVisibility(pages.size()>1?View.VISIBLE:View.GONE);
+        if(pages.size()<2){film.removeAllViews();return;}
+        if(film.getChildCount()!=pages.size()){
+            film.removeAllViews();
+            for(int i=0;i<pages.size();i++){
+                int target=i;
+                ImageView image=new ImageView(this);
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                image.setPadding(dp(4),dp(4),dp(4),dp(4));
+                image.setContentDescription("Halaman "+(i+1));
+                image.setOnClickListener(v->navigate(target));
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(60));
+                lp.setMargins(dp(3),dp(4),dp(3),dp(4));film.addView(image,lp);
+            }
+        }
+        for(int i=0;i<film.getChildCount();i++){
+            View v=film.getChildAt(i);boolean active=i==index;
+            if(v.getBackground()!=null&&v.isSelected()==active)continue;
+            v.setSelected(active);
+            android.graphics.drawable.GradientDrawable bg=shape(active?0xffe7eeff:0xfff2f4f7,9);
+            if(active)bg.setStroke(dp(2),teal);
+            v.setBackground(bg);
+        }
+        stripView.post(()->{
+            if(index>=film.getChildCount()||isDestroyed())return;
+            View active=film.getChildAt(index);
+            stripView.scrollTo(active.getLeft()+(active.getWidth()-stripView.getWidth())/2,0);
+            visibleThumbs();
+        });
+    }
+
     TextView status;
     int index;
     boolean busy;
@@ -90,8 +196,10 @@ public class MainActivity extends Activity {
     }
     void remove(){
         new Panel(this,"Hapus halaman?",R.drawable.ic_delete,Panel.RED,true)
-            .confirm("Halaman "+(index+1)+" akan dihapus dari dokumen ini.","Hapus",()->{
-                File old=pages.remove(index);index=Math.max(0,Math.min(index,pages.size()-1));show();forgetPages(Collections.singletonList(old));
+            .confirm(pages.size()==1?"Halaman terakhir dan riwayat dokumen ini akan dihapus permanen.":"Halaman "+(index+1)+" akan dihapus dari dokumen ini.","Hapus",()->{
+                checkpoint();
+                pages.remove(index);index=Math.max(0,Math.min(index,pages.size()-1));
+                show();
             });
     }
     private static final int[] EDGES={1600,2200,3000};
@@ -243,6 +351,7 @@ public class MainActivity extends Activity {
             lp.setMargins(0,0,dp(6),0);strip.addView(tab,lp);
         }
         cell(header,button("Terapkan",true,()->{
+            checkpoint();
             getPreferences(0).edit().putInt(page.getName()+"filter",live.mode)
                 .putInt(page.getName()+"strength",amount.getProgress())
                 .putInt(page.getName()+"light",light.getProgress()-100)
@@ -292,6 +401,7 @@ public class MainActivity extends Activity {
         if(busy){returnRequested=true;return;}
         returnRequested=false;
         remember();
+        releaseUnused(true);
         activeId=null;pages.clear();index=0;
         tab(false);show();
     }
@@ -328,7 +438,10 @@ public class MainActivity extends Activity {
             }
             LinearLayout row=line(recent);row.setPadding(0,dp(9),0,dp(9));
             ImageView mark=icon(R.drawable.ic_scan,teal);
-            mark.setBackground(shape(0xffeaf2ff,12));row.addView(mark,dp(44),dp(50));
+            mark.setBackground(shape(0xffeaf2ff,9));row.addView(mark,dp(46),dp(58));
+            mark.setPadding(dp(2),dp(2),dp(2),dp(2));
+            mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            thumbnail(mark,item.pages.get(0));
             LinearLayout detail=column();detail.setPadding(dp(12),0,0,0);
             TextView title=text(name,15,ink);title.setTypeface(Typeface.create("sans-serif-medium",0));
             detail.addView(title,-1,-2);
@@ -601,15 +714,24 @@ public class MainActivity extends Activity {
         home=column();home.setGravity(Gravity.TOP);
         library.addView(home,-1,-2);stage.addView(library,-1,-1);
         dashboard();
-        preview=new ImageView(this);preview.setPadding(dp(12),dp(12),dp(12),dp(12));
+        preview=new PagePreview(this,direction->navigate(index+direction));preview.setPadding(dp(12),dp(12),dp(12),dp(12));
         preview.setBackground(shape(0xfff0f2f5,12));
         preview.setContentDescription("Pratinjau halaman");stage.addView(preview,-1,-1);
         editor=column();root.addView(editor,-1,-2);
+        stripView=new HorizontalScrollView(this);stripView.setHorizontalScrollBarEnabled(false);
+        stripView.setOnScrollChangeListener((v,x,y,ox,oy)->visibleThumbs());
+        film=new LinearLayout(this);film.setGravity(Gravity.CENTER);
+        stripView.setFillViewport(true);stripView.addView(film,-2,-2);
+        editor.addView(stripView,-1,dp(68));
         LinearLayout nav=line(editor);nav.setGravity(Gravity.CENTER);
-        backPage=action(nav,R.drawable.ic_prev,"Halaman sebelumnya",()->{if(index>0){index--;show();}});
+        undoButton=action(nav,R.drawable.ic_undo,"Urungkan",()->rewind(false));
+        nav.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
+        backPage=action(nav,R.drawable.ic_prev,"Halaman sebelumnya",()->{navigate(index-1);});
         TextView counter=text("",14,ink);counter.setGravity(Gravity.CENTER);counter.setTag("counter");
         nav.addView(counter,dp(88),dp(52));
-        nextPage=action(nav,R.drawable.ic_next,"Halaman berikutnya",()->{if(index+1<pages.size()){index++;show();}});
+        nextPage=action(nav,R.drawable.ic_next,"Halaman berikutnya",()->{navigate(index+1);});
+        nav.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
+        redoButton=action(nav,R.drawable.ic_redo,"Ulangi",()->rewind(true));
         View rule=new View(this);rule.setBackgroundColor(0xffe9ecf0);editor.addView(rule,-1,dp(1));
         LinearLayout tools=line(editor);
         tool(tools,R.drawable.ic_crop,"Potong",()->annotate(true));
@@ -647,6 +769,7 @@ public class MainActivity extends Activity {
     final String[] filters={"Asli","Abu-abu","Fotokopi","Kontras","Bersih"};
     void label(){
         boolean empty=pages.isEmpty();
+        filmstrip();
         topHome.setVisibility(empty?View.VISIBLE:View.GONE);
         topEdit.setVisibility(empty?View.GONE:View.VISIBLE);
         actions.setVisibility(empty?View.VISIBLE:View.GONE);
@@ -683,7 +806,7 @@ public class MainActivity extends Activity {
                 try{
                     append(m.apply(),output);
                     runOnUiThread(()->{
-                        File old=pages.set(index,output.get(0));show();forgetPages(Collections.singletonList(old));
+                        checkpoint();pages.set(index,output.get(0));show();
                     });
                 }catch(Exception e){runOnUiThread(()->{finishWork();toast("Gagal menerapkan perubahan");});}
             });
@@ -818,11 +941,13 @@ public class MainActivity extends Activity {
     int value(File f,String key){return getPreferences(0).getInt(f.getName()+key,0);}
     void edit(String key,int n){
         File f=current();if(f==null)return;
+        checkpoint();
         if(key.equals("rotation"))n=(value(f,key)+n)%360;
         getPreferences(0).edit().putInt(f.getName()+key,n).apply();show();
     }
     void show(){
         remember();
+        releaseUnused(pages.isEmpty());
         if(returnRequested){busy=false;homeScreen();return;}
         label();
         File f=current();
@@ -837,13 +962,16 @@ public class MainActivity extends Activity {
         return render(f,value(f,"filter"),strength(f),false);
     }
     Bitmap render(File f,int mode,int percent,boolean small){
+        return render(f,mode,percent,small,small?1350:0);
+    }
+    Bitmap render(File f,int mode,int percent,boolean small,int maxEdge){
         BitmapFactory.Options options=new BitmapFactory.Options();
-        if(small){
+        if(maxEdge>0){
             options.inJustDecodeBounds=true;
             BitmapFactory.decodeFile(f.getPath(),options);
             options.inJustDecodeBounds=false;
             options.inSampleSize=1;
-            while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>1350)options.inSampleSize*=2;
+            while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>maxEdge)options.inSampleSize*=2;
         }
         options.inMutable=true;
         Bitmap b=BitmapFactory.decodeFile(f.getPath(),options);
@@ -999,7 +1127,7 @@ public class MainActivity extends Activity {
                 message=(code==3||code==4)?export(data.getData(),code==3):"";
                 runOnUiThread(()->{
                     busy=false;
-                    if((code<3||code>=5)){index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();}
+                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();}
                     else{finishWork();label();toast(message);}
                 });
             }catch(Exception e){
@@ -1008,5 +1136,5 @@ public class MainActivity extends Activity {
             }finally{if(code==1)new File(getCacheDir(),"photo.jpg").delete();}
         });
     }
-    protected void onDestroy(){updates.close();worker.shutdown();super.onDestroy();}
+    protected void onDestroy(){updates.close();releaseUnused(true);thumbs.shutdownNow();worker.shutdown();super.onDestroy();}
 }
