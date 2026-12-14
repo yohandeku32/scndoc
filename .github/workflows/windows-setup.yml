@@ -1,4 +1,4 @@
-name: Windows signing setup test
+name: Windows signing repair test
 on:
   push:
     paths: ['setup-release.ps1', '.github/workflows/windows-setup.yml']

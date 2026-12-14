@@ -1,4 +1,4 @@
-# scndoc 0.5
+# scndoc 0.6
 
 Efek → pilih filter → geser intensitas 0–100% → Terapkan. Nilai disimpan per halaman. Asli menonaktifkan slider. Pratinjau menggunakan resolusi lebih kecil untuk respons cepat. Potong dan Paraf menyatukan efek yang sudah diterapkan dengan gambar.
 
@@ -10,7 +10,7 @@ Rilis stabil diterbitkan sebagai scndoc.apk pada GitHub Releases setelah tes dan
 
 ### Penyiapan satu kali di Windows
 
-Gunakan GitHub CLI dan Android Studio atau JDK 17. Jalankan `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-release.ps1` dari folder proyek. Masuk sebagai pemilik repo jika diminta. Skrip menyimpan kunci di %LOCALAPPDATA%\scndoc-signing dan mengirim salinannya ke Actions Secrets. Simpan cadangan terenkripsi di tempat aman. Jangan bagikan isinya. Setelah build sukses, unduh scndoc.apk dari Releases.
+Gunakan GitHub CLI dan Android Studio atau JDK 17. Dari PowerShell di folder proyek, jalankan `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-release.ps1`. Lokasi bawaan keystore adalah `$HOME\key\key`. Gunakan -KeyPath jika berbeda. Masukkan password asli hanya pada prompt keytool. Skrip memeriksa sertifikat, membuat salinan sementara dengan password acak, mengganti SCNDOC_SIGNING pada yohandeku32/scndoc, lalu menjalankan workflow. File asli tetap di komputer. Simpan cadangan terenkripsi. Jangan unggah keystore ke repo. Pemilik akses tulis workflow dapat menggunakan kunci rilis, jadi batasi akses tersebut.
 
 ### Penyiapan satu kali di Linux
 

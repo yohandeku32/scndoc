@@ -81,8 +81,12 @@ jobs:
           echo "::add-mask::$SCNDOC_PASSWORD"
           printf %s "${SIGNING##*:}" | tr -d '[:space:]' | base64 -d > "$SCNDOC_KEY_FILE"
           unset SIGNING
+          if ! keytool -list -storetype PKCS12 -keystore "$SCNDOC_KEY_FILE" -storepass:env SCNDOC_PASSWORD >/dev/null 2>&1; then
+            echo "::error::Gagal membuka PKCS12. Periksa salinan keystore dan password."
+            exit 1
+          fi
           if ! keytool -list -storetype PKCS12 -keystore "$SCNDOC_KEY_FILE" -storepass:env SCNDOC_PASSWORD -alias scndoc >/dev/null 2>&1; then
-            echo "::error::Keystore tidak dapat dibuka dengan password dan alias scndoc"
+            echo "::error::Alias scndoc tidak ditemukan pada PKCS12."
             exit 1
           fi
           gradle --no-daemon :app:assembleRelease
