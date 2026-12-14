@@ -1,6 +1,8 @@
 package id.scndoc.app;
 
 import android.app.*;
+import android.view.*;
+import android.widget.*;
 import android.content.*;
 import android.content.pm.*;
 import android.net.Uri;
@@ -20,7 +22,98 @@ final class Updates {
     private static final String REPO="yohandeku32/scndoc";
     private static final String RELEASE="https://github.com/"+REPO+"/releases/download/";
     Updates(MainActivity host){this.host=host;}
-    void close(){io.shutdownNow();}
+    private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable pending;
+    private boolean installing;
+    private File ready;
+    private boolean manualRequested;
+    void close(){
+        main.removeCallbacksAndMessages(null);pending=null;
+        io.shutdownNow();
+    }
+    void resume(){
+        if(installing){installing=false;return;}
+        if(pending!=null){present();return;}
+        check(false);
+    }
+    void present(){
+        if(pending==null||host.isDestroyed()||host.isFinishing())return;
+        main.removeCallbacks(retry);
+        if(!visible()||host.busy){
+            if(!host.isStoppedForUpdate())main.postDelayed(retry,300);
+            return;
+        }
+        Runnable task=pending;pending=null;task.run();
+    }
+    private final Runnable retry=this::present;
+    private void whenReady(Runnable task){
+        host.runOnUiThread(()->{pending=task;present();});
+    }
+    private String mb(long bytes){
+        return String.format(java.util.Locale.forLanguageTag("id-ID"),"%.1f MB",bytes/1000000d);
+    }
+    private Dialog card(LinearLayout content){
+        Dialog dialog=new Dialog(host);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        ScrollView scroll=new ScrollView(host);
+        content.setPadding(host.dp(22),host.dp(22),host.dp(22),host.dp(18));
+        scroll.addView(content,-1,-2);
+        dialog.setContentView(scroll);
+        Window window=dialog.getWindow();
+        window.setBackgroundDrawable(host.shape(android.graphics.Color.WHITE,26));
+        window.setDimAmount(.38f);
+        dialog.show();
+        window.setLayout(Math.min(host.dp(410),host.getWindow().getDecorView().getWidth()-host.dp(36)),-2);
+        return dialog;
+    }
+    private TextView heading(LinearLayout panel,String title){
+        TextView text=host.text(title,22,host.ink);
+        text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        text.setLetterSpacing(-.025f);panel.addView(text,-1,-2);return text;
+    }
+    private void offer(String version,String changes,String url,long length,String digest,PackageInfo local,int code){
+        LinearLayout body=host.column();
+        heading(body,"scndoc "+version+" tersedia");
+        TextView detail=host.text("Versi saat ini "+local.versionName+"   ·   "+mb(length),14,host.secondary);
+        detail.setPadding(0,host.dp(7),0,host.dp(18));body.addView(detail,-1,-2);
+        if(!changes.isEmpty()){
+            TextView notes=host.text(changes.trim(),15,host.ink);
+            notes.setLineSpacing(host.dp(3),1);notes.setPadding(0,0,0,host.dp(18));
+            body.addView(notes,-1,-2);
+        }
+        LinearLayout buttons=host.line(body);
+        Dialog dialog=card(body);
+        host.cell(buttons,host.button("Nanti",false,dialog::dismiss),48,1);
+        host.cell(buttons,host.button("Unduh",true,()->{
+            dialog.dismiss();download(url,length,digest,local,code);
+        }),48,1.3f);
+    }
+    private void install(){
+        try{
+            Uri uri=FileProvider.getUriForFile(host,"id.scndoc.app.updates",ready);
+            installing=true;
+            host.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        }catch(Exception e){installing=false;host.toast("Tidak dapat membuka pemasang Android");}
+    }
+    private void complete(File target){
+        ready=target;
+        if(host.getPackageManager().canRequestPackageInstalls()){install();return;}
+        new AlertDialog.Builder(host).setTitle("Izinkan instalasi")
+            .setMessage("Aktifkan izin instalasi untuk scndoc di pengaturan Android, lalu kembali untuk melanjutkan.")
+            .setNegativeButton("Nanti",null)
+            .setPositiveButton("Buka pengaturan",(d,i)->{
+                try{
+                    host.startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:"+host.getPackageName())),701);
+                }catch(Exception e){install();}
+            }).show();
+    }
+    void permissionResult(){
+        if(ready!=null&&ready.exists()&&host.getPackageManager().canRequestPackageInstalls())install();
+        else host.toast("Instalasi belum diizinkan");
+    }
+
     private boolean visible(){
         return !host.isFinishing()&&!host.isDestroyed()&&host.hasWindowFocus();
     }
@@ -57,6 +150,7 @@ final class Updates {
             .setPositiveButton("Tutup",null).show();
     }
     void check(boolean manual){
+        if(manual)manualRequested=true;
         if(running){if(manual)host.toast("Pemeriksaan sedang berjalan");return;}
         if(!manual&&SystemClock.elapsedRealtime()<next)return;
         running=true;next=SystemClock.elapsedRealtime()+60000;
@@ -67,7 +161,7 @@ final class Updates {
                 HttpURLConnection c=connect("https://api.github.com/repos/"+REPO+"/releases/latest");
                 JSONObject release;
                 try{
-                    if(c.getResponseCode()==404){finish(manual?"Belum ada rilis stabil":null);return;}
+                    if(c.getResponseCode()==404){finish("Belum ada rilis stabil" );return;}
                     if(c.getResponseCode()!=200)throw new IOException();
                     try(BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
                         StringBuilder json=new StringBuilder();String line;
@@ -80,9 +174,8 @@ final class Updates {
                 String notes=release.isNull("body")?"":release.optString("body","").trim();
                 final String changes=notes.isEmpty()?"":"\n\nYang baru\n\n"+notes;
                 if(code>=local.getLongVersionCode()&&(host.getApplicationInfo().flags&ApplicationInfo.FLAG_DEBUGGABLE)!=0){
-                    host.runOnUiThread(()->{
-                        running=false;
-                        if(!visible()||host.busy){next=0;return;}
+                    whenReady(()->{
+                        running=false;manualRequested=false;
                         new AlertDialog.Builder(host).setTitle("Versi stabil tersedia")
                             .setMessage("Ini versi debug. Ekspor semua dokumen ke luar aplikasi sebelum beralih ke versi stabil karena tanda tangan berbeda."+changes)
                             .setPositiveButton("Lihat rilis",(d,i)->{
@@ -93,7 +186,7 @@ final class Updates {
                     return;
                 }
                 if(code<=local.getLongVersionCode()||release.optBoolean("prerelease")||release.optBoolean("draft")){
-                    finish(manual?"Versi "+local.versionName+" sudah terbaru":null);return;
+                    finish("Versi "+local.versionName+" sudah terbaru");return;
                 }
                 JSONArray files=release.getJSONArray("assets");
                 String url=RELEASE+tag+"/scndoc.apk";
@@ -102,29 +195,34 @@ final class Updates {
                     if(!url.equals(file.optString("browser_download_url")))continue;
                     long length=file.getLong("size");
                     String digest=file.optString("digest");
-                    host.runOnUiThread(()->{
-                        running=false;
-                        if(!visible()||host.busy){next=0;return;}
+                    whenReady(()->{
+                        running=false;manualRequested=false;
                         String version=tag.substring(1,tag.lastIndexOf('-'));
-                        new AlertDialog.Builder(host).setTitle("scndoc "+version+" tersedia")
-                            .setMessage("Versi saat ini "+local.versionName+" · Unduhan "+((length+1048575)/1048576)+" MB"+changes)
-                            .setNegativeButton("Nanti",null)
-                            .setPositiveButton("Unduh",(d,j)->download(url,length,digest,local,code)).show();
+                        offer(version,changes,url,length,digest,local,code);
                     });
                     return;
                 }
-                finish(manual?"APK belum tersedia":null);
-            }catch(Exception e){finish(manual?"Tidak bisa memeriksa pembaruan. Coba lagi nanti.":null);}
+                finish("APK belum tersedia");
+            }catch(Exception e){finish("Tidak bisa memeriksa pembaruan. Coba lagi nanti.");}
         });
     }
     private void finish(String message){
-        host.runOnUiThread(()->{running=false;if(message!=null&&visible())host.toast(message);});
+        host.runOnUiThread(()->{running=false;if(manualRequested&&!host.isDestroyed())host.toast(message);manualRequested=false;});
     }
     private void download(String url,long length,String digest,PackageInfo local,int code){
         running=true;
-        android.widget.ProgressBar progress=new android.widget.ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
-        AlertDialog dialog=new AlertDialog.Builder(host).setTitle("Mengunduh pembaruan").setView(progress)
-            .setNegativeButton("Batal",null).show();
+        LinearLayout body=host.column();
+        TextView status=heading(body,"Mengunduh pembaruan");
+        TextView detail=host.text("0%   ·   0 MB / "+mb(length),15,host.secondary);
+        body.addView(detail,-1,host.dp(44));
+        ProgressBar progress=new ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(host.teal));
+        progress.setMax(100);
+        body.addView(progress,-1,host.dp(16));
+        Dialog dialog=card(body);
+        dialog.setCanceledOnTouchOutside(false);
+        Button stop=host.button("Batalkan unduhan",false,dialog::dismiss);
+        body.addView(stop,-1,host.dp(52));
         java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
         dialog.setOnDismissListener(d->cancelled.set(true));
         io.execute(()->{
@@ -142,7 +240,13 @@ final class Updates {
                         total+=count;if(total>length)throw new IOException();
                         hash.update(buffer,0,count);out.write(buffer,0,count);
                         int percent=(int)(total*100/length);
-                        if(percent!=previous)host.runOnUiThread(()->progress.setProgress(percent));
+                        long received=total;
+                        if(percent!=previous)host.runOnUiThread(()->{
+                            if(cancelled.get())return;
+                            progress.setProgress(percent);
+                            detail.setText(percent+"%   ·   "+mb(received)+" / "+mb(length));
+                            if(percent==100)status.setText("Memeriksa APK…");
+                        });
                         previous=percent;
                     }
                 }finally{c.disconnect();}
@@ -158,11 +262,7 @@ final class Updates {
                     running=false;
                     if(cancelled.get()||host.isDestroyed())return;
                     dialog.dismiss();
-                    try{
-                        Uri uri=FileProvider.getUriForFile(host,"id.scndoc.app.updates",target);
-                        host.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-                    }catch(Exception e){host.toast("Tidak dapat membuka pemasang Android");}
+                    whenReady(()->complete(target));
                 });
             }catch(Exception e){
                 target.delete();
@@ -170,7 +270,10 @@ final class Updates {
                     running=false;
                     if(cancelled.get()||host.isDestroyed())return;
                     dialog.dismiss();
-                    host.toast(e instanceof SecurityException?"Tanda tangan APK berbeda. Instalasi dihentikan.":"Unduhan gagal diverifikasi. Coba lagi.");
+                    if(e instanceof SecurityException)host.toast("Tanda tangan APK berbeda. Instalasi dihentikan.");
+                    else whenReady(()->new AlertDialog.Builder(host).setTitle("Pembaruan gagal")
+                        .setMessage("Unduhan terputus atau APK tidak valid.")
+                        .setNegativeButton("Tutup",null).setPositiveButton("Coba lagi",(d,i)->check(true)).show());
                 });
             }
         });

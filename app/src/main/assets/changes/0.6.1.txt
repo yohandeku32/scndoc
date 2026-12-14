@@ -1,0 +1,4 @@
+• Pop-up pembaruan menunggu layar siap dan menampilkan catatan rilis.
+• Pantau persentase dan ukuran unduhan di aplikasi. Setelah APK diperiksa, lanjutkan ke pemasang Android.
+• Judul beranda lebih besar. Menu utama dan pencarian bergeser ke bawah.
+• Menu tiga titik mengambang di dekat tombol pada beranda dan editor.

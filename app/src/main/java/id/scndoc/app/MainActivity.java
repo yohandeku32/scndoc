@@ -261,16 +261,61 @@ public class MainActivity extends Activity {
         }),46,1.2f);
         dialog.setContentView(body);dialog.show();live.select(live.mode);
     }
-    void options(){
-        new AlertDialog.Builder(this).setTitle("Dokumen").setItems(new String[]{"Kamera biasa","Hapus halaman aktif","Dokumen baru","Pengaturan"},(d,i)->{
-            if(i==3)settings();
-            if(i==0)camera();
-            if(i==1)remove();
-            if(i==2)new AlertDialog.Builder(this).setMessage("Tutup semua halaman? Perubahan yang belum diekspor akan hilang.")
-                .setNegativeButton("Batal",null).setPositiveButton("Tutup",(a,b)->{
-                    for(File f:pages)f.delete();pages.clear();index=0;show();
-                }).show();
-        }).show();
+    void newDocument(){
+        new AlertDialog.Builder(this).setMessage("Tutup semua halaman? Perubahan yang belum diekspor akan hilang.")
+            .setNegativeButton("Batal",null).setPositiveButton("Tutup",(a,b)->{
+                for(File f:pages)f.delete();pages.clear();index=0;show();
+            }).show();
+    }
+    void menuButton(LinearLayout bar,boolean editing){
+        ImageView anchor=icon(R.drawable.ic_more,ink);
+        anchor.setContentDescription(editing?"Opsi dokumen":"Lainnya");
+        bar.addView(anchor,dp(48),dp(48));
+        clickable(anchor,()->floatingMenu(anchor,editing),Color.TRANSPARENT,24);
+    }
+    void floatingMenu(View anchor,boolean editing){
+        LinearLayout panel=column();
+        panel.setPadding(dp(7),dp(7),dp(7),dp(7));
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(panel,-1,-2);
+        int width=Math.min(dp(258),getWindow().getDecorView().getWidth()-dp(32));
+        PopupWindow popup=new PopupWindow(scroll,width,-2,true);
+        popup.setBackgroundDrawable(shape(Color.WHITE,22));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(dp(12));
+        android.transition.TransitionSet enter=new android.transition.TransitionSet();
+        enter.addTransition(new android.transition.Fade());
+        enter.addTransition(new android.transition.ChangeBounds());
+        popup.setEnterTransition(enter.setDuration(150));
+        popup.setExitTransition(new android.transition.Fade().setDuration(100));
+        class Menu {
+            void row(int drawable,String label,Runnable task){
+                int color=drawable==R.drawable.ic_delete?0xffbf302b:ink;
+                LinearLayout item=line(panel);
+                item.setPadding(dp(12),0,dp(10),0);
+                item.addView(icon(drawable,color),dp(23),dp(23));
+                TextView name=text(label,15,color);
+                name.setPadding(dp(14),dp(13),0,dp(13));name.setMinHeight(dp(50));
+                item.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+                clickable(item,()->{popup.dismiss();task.run();},Color.TRANSPARENT,14);
+            }
+            void divider(){
+                View rule=new View(MainActivity.this);rule.setBackgroundColor(0xffe9ebef);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);
+                lp.setMargins(dp(12),dp(4),dp(12),dp(4));panel.addView(rule,lp);
+            }
+        }
+        Menu menu=new Menu();
+        if(editing)menu.row(R.drawable.ic_add,"Dokumen baru",this::newDocument);
+        menu.row(R.drawable.ic_camera,"Kamera biasa",this::camera);
+        menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
+        menu.divider();
+        if(editing)menu.row(R.drawable.ic_delete,"Hapus halaman aktif",this::remove);
+        else{
+            menu.row(R.drawable.ic_download,"Periksa pembaruan",()->updates.check(true));
+            menu.row(R.drawable.ic_history,"Riwayat versi",updates::history);
+        }
+        popup.showAsDropDown(anchor,0,dp(3),editing?Gravity.START:Gravity.END);
     }
     LinearLayout topHome,topEdit,actions,recent;
     ScrollView library;
@@ -337,9 +382,9 @@ public class MainActivity extends Activity {
     void dashboard(){
         home.setFocusableInTouchMode(true);
         shortcuts=column();home.addView(shortcuts,-1,-2);
-        TextView greeting=text("Halo! Mau mulai\ndari mana?",35,0xff0d0d0d);
+        TextView greeting=text("Halo! Mau mulai\ndari mana?",38,0xff0d0d0d);
         greeting.setTypeface(Typeface.DEFAULT_BOLD);greeting.setLetterSpacing(-.05f);
-        greeting.setPadding(dp(7),dp(10),0,dp(24));
+        greeting.setPadding(dp(7),dp(18),0,dp(50));
         shortcuts.addView(greeting,-1,-2);
         LinearLayout first=line(shortcuts),second=line(shortcuts);
         tile(first,"Pindai",R.drawable.ic_scan,0xffddf4fa,this::scan);
@@ -434,21 +479,22 @@ public class MainActivity extends Activity {
             }).show();
     }
     final Updates updates=new Updates(this);
+    boolean paused=true;
+    boolean isStoppedForUpdate(){return paused;}
+    protected void onPause(){paused=true;super.onPause();}
     protected void onResume(){
+        paused=false;
         super.onResume();
-        updates.check(false);
+        updates.resume();
     }
     void initLayout(){
         topHome=line(root);topHome.setPadding(dp(6),dp(5),0,dp(5));
         TextView brand=text("scndoc",29,ink);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setLetterSpacing(-.05f);
         topHome.addView(brand,new LinearLayout.LayoutParams(0,dp(56),1));
 
-        action(topHome,R.drawable.ic_more,"Lainnya",()->new AlertDialog.Builder(this)
-            .setTitle("scndoc").setItems(new String[]{"Kamera biasa","Pengaturan","Periksa pembaruan","Riwayat versi"},(d,i)->{
-                if(i==0)camera();else if(i==1)settings();else if(i==2)updates.check(true);else updates.history();
-            }).show());
+        menuButton(topHome,false);
         topEdit=line(root);
-        action(topEdit,R.drawable.ic_more,"Opsi dokumen",this::options);
+        menuButton(topEdit,true);
         pageInfo=text("",15,ink);pageInfo.setGravity(Gravity.CENTER);
         pageInfo.setTypeface(Typeface.create("sans-serif-medium",0));
         topEdit.addView(pageInfo,new LinearLayout.LayoutParams(0,dp(58),1));
@@ -800,6 +846,7 @@ public class MainActivity extends Activity {
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==701){updates.permissionResult();return;}
         if(result!=RESULT_OK||code<1||code>6)return;
         busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?"Menambahkan halaman…":"Menyimpan…");
         worker.execute(()->{
