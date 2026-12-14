@@ -93,8 +93,140 @@ public class MainActivity extends Activity {
             pages.remove(index).delete();index=Math.max(0,Math.min(index,pages.size()-1));show();
           }).show();
     }
+    private static final int[] EDGES={1600,2200,3000};
+    private static final int[] JPG={80,90,95,100};
+    int pref(String key,int fallback){return getPreferences(0).getInt(key,fallback);}
+    int strength(File f){return pref(f.getName()+"strength",100);}
+    Spinner choice(LinearLayout form,String title,String[] labels,int selected){
+        TextView caption=text(title,14,secondary);
+        caption.setPadding(dp(4),dp(12),0,0);
+        form.addView(caption,-1,-2);
+        Spinner spinner=new Spinner(this);
+        spinner.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        spinner.setSelection(selected);
+        form.addView(spinner,-1,dp(52));
+        return spinner;
+    }
+    void settings(){
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout form=column();
+        form.setPadding(dp(18),0,dp(18),dp(12));
+        scroll.addView(form,-1,-2);
+        Spinner resolution=choice(form,"Kualitas pindai dan impor",
+            new String[]{"Hemat · 1600 px","Standar · 2200 px","Tinggi · 3000 px"},pref("resolution",1));
+        form.addView(text("Batas sisi terpanjang untuk halaman baru. Gambar kecil tetap pada ukuran aslinya.",13,secondary));
+        Spinner effect=choice(form,"Efek halaman baru",filters,pref("defaultFilter",0));
+        TextView level=text("",14,ink);
+        form.addView(level,-1,dp(36));
+        SeekBar amount=new SeekBar(this);
+        amount.setMax(100);
+        amount.setProgress(pref("defaultStrength",100));
+        level.setText("Intensitas awal  ·  "+amount.getProgress()+"%");
+        amount.setContentDescription("Intensitas awal");
+        amount.setOnSeekBarChangeListener(new Slider(){
+            public void onProgressChanged(SeekBar bar,int n,boolean user){level.setText("Intensitas awal  ·  "+n+"%");}
+        });
+        form.addView(amount,-1,dp(44));
+        Spinner quality=choice(form,"Kualitas ekspor JPG",new String[]{"80%","90%","95%","100%"},pref("jpg",2));
+        Spinner page=choice(form,"Kertas PDF bawaan",new String[]{"Rasio asli","A4 · 210 × 297 mm","F4 · 210 × 330 mm"},pref("paper",0));
+        new AlertDialog.Builder(this).setTitle("Pengaturan").setView(scroll)
+            .setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,i)->{
+                paper=page.getSelectedItemPosition();
+                getPreferences(0).edit().putInt("resolution",resolution.getSelectedItemPosition())
+                    .putInt("defaultFilter",effect.getSelectedItemPosition()).putInt("defaultStrength",amount.getProgress())
+                    .putInt("jpg",quality.getSelectedItemPosition()).putInt("paper",paper).apply();
+                toast("Pengaturan tersimpan");
+            }).show();
+    }
+    abstract static class Slider implements SeekBar.OnSeekBarChangeListener{
+        public void onStartTrackingTouch(SeekBar bar){}
+        public void onStopTrackingTouch(SeekBar bar){}
+    }
+    void effects(){
+        File page=current();
+        if(page==null||shown==null)return;
+        Dialog dialog=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);
+        LinearLayout body=column();
+        body.setFitsSystemWindows(true);
+        body.setBackgroundColor(Color.WHITE);
+        LinearLayout header=line(body);
+        cell(header,button("Batal",false,dialog::dismiss),46,1);
+        TextView title=text("Efek",18,ink);title.setGravity(Gravity.CENTER);
+        cell(header,title,46,1.3f);
+        FrameLayout canvas=new FrameLayout(this);
+        canvas.setBackgroundColor(0xfff1f3f7);
+        canvas.setPadding(dp(12),dp(10),dp(12),dp(10));
+        body.addView(canvas,new LinearLayout.LayoutParams(-1,0,1));
+        ImageView original=new ImageView(this),layer=new ImageView(this);
+        canvas.addView(original,-1,-1);canvas.addView(layer,-1,-1);
+        ProgressBar loading=new ProgressBar(this);
+        canvas.addView(loading,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.CENTER));
+        LinearLayout controls=column();controls.setPadding(dp(16),dp(8),dp(16),dp(12));
+        body.addView(controls,-1,-2);
+        HorizontalScrollView list=new HorizontalScrollView(this);list.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip=new LinearLayout(this);list.addView(strip,-2,-2);controls.addView(list,-1,-2);
+        TextView level=text("",15,ink);level.setGravity(Gravity.CENTER);
+        controls.addView(level,-1,dp(36));
+        SeekBar amount=new SeekBar(this);
+        amount.setContentDescription("Intensitas efek");amount.setMax(100);amount.setProgress(strength(page));
+        amount.setProgressTintList(android.content.res.ColorStateList.valueOf(teal));
+        amount.setThumbTintList(android.content.res.ColorStateList.valueOf(teal));
+        controls.addView(amount,-1,dp(46));
+        class Preview {
+            int mode=value(page,"filter");
+            volatile int generation=0;
+            void blend(){
+                int n=mode==0?0:amount.getProgress();
+                layer.setAlpha(n/100f);
+                level.setText(mode==0?"Tanpa efek":"Intensitas  ·  "+n+"%");
+                amount.setEnabled(mode!=0);
+            }
+            void select(int id){
+                mode=id;
+                int ticket=++generation;
+                for(int i=0;i<strip.getChildCount();i++){
+                    Button tab=(Button)strip.getChildAt(i);
+                    tab.setSelected(i==id);tab.setTextColor(i==id?Color.WHITE:ink);
+                    tab.setBackground(shape(i==id?teal:0xfff1f3f7,12));
+                }
+                list.post(()->list.smoothScrollTo(strip.getChildAt(id).getLeft()-dp(48),0));
+                blend();layer.setImageDrawable(null);
+                loading.setVisibility(View.VISIBLE);
+                worker.execute(()->{
+                    if(ticket!=generation)return;
+                    Bitmap base=render(page,0,0,true);
+                    if(ticket!=generation)return;
+                    Bitmap filtered=id==0?null:render(page,id,100,true);
+                    runOnUiThread(()->{
+                        if(ticket!=generation||!dialog.isShowing())return;
+                        original.setImageBitmap(base);layer.setImageBitmap(filtered);
+                        loading.setVisibility(View.GONE);
+                    });
+                });
+            }
+        }
+        Preview live=new Preview();
+        dialog.setOnDismissListener(d->live.generation++);
+        amount.setOnSeekBarChangeListener(new Slider(){
+            public void onProgressChanged(SeekBar b,int n,boolean user){live.blend();}
+        });
+        for(int i=0;i<filters.length;i++){
+            final int id=i;
+            Button tab=button(filters[i],false,()->live.select(id));
+            tab.setPadding(dp(14),0,dp(14),0);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));
+            lp.setMargins(0,0,dp(6),0);strip.addView(tab,lp);
+        }
+        cell(header,button("Terapkan",true,()->{
+            getPreferences(0).edit().putInt(page.getName()+"filter",live.mode)
+                .putInt(page.getName()+"strength",amount.getProgress()).apply();
+            dialog.dismiss();show();
+        }),46,1.2f);
+        dialog.setContentView(body);dialog.show();live.select(live.mode);
+    }
     void options(){
-        new AlertDialog.Builder(this).setTitle("Dokumen").setItems(new String[]{"Kamera biasa","Hapus halaman aktif","Dokumen baru"},(d,i)->{
+        new AlertDialog.Builder(this).setTitle("Dokumen").setItems(new String[]{"Kamera biasa","Hapus halaman aktif","Dokumen baru","Pengaturan"},(d,i)->{
+            if(i==3)settings();
             if(i==0)camera();
             if(i==1)remove();
             if(i==2)new AlertDialog.Builder(this).setMessage("Tutup semua halaman? Perubahan yang belum diekspor akan hilang.")
@@ -193,8 +325,8 @@ public class MainActivity extends Activity {
         topHome.addView(brand,new LinearLayout.LayoutParams(0,dp(56),1));
         action(topHome,R.drawable.ic_folder,"Folder dokumen",this::folders);
         action(topHome,R.drawable.ic_more,"Lainnya",()->new AlertDialog.Builder(this)
-            .setTitle("scndoc").setItems(new String[]{"Kamera biasa","Periksa pembaruan"},(d,i)->{
-                if(i==0)camera();else updates.check(true);
+            .setTitle("scndoc").setItems(new String[]{"Kamera biasa","Pengaturan","Periksa pembaruan"},(d,i)->{
+                if(i==0)camera();else if(i==1)settings();else updates.check(true);
             }).show());
         topEdit=line(root);
         action(topEdit,R.drawable.ic_more,"Opsi dokumen",this::options);
@@ -232,8 +364,7 @@ public class MainActivity extends Activity {
         LinearLayout tools=line(editor);
         tool(tools,R.drawable.ic_crop,"Potong",()->annotate(true));
         tool(tools,R.drawable.ic_rotate,"Putar",()->edit("rotation",90));
-        tool(tools,R.drawable.ic_effects,"Efek",()->new AlertDialog.Builder(this).setTitle("Efek halaman")
-            .setSingleChoiceItems(filters,value(current(),"filter"),(d,i)->{d.dismiss();edit("filter",i);}).show());
+        tool(tools,R.drawable.ic_effects,"Efek",this::effects);
         tool(tools,R.drawable.ic_ocr,"Teks",this::ocr);
         tool(tools,R.drawable.ic_pen,"Paraf",()->annotate(false));
         tool(tools,R.drawable.ic_add,"Tambah",this::addPage);
@@ -251,6 +382,7 @@ public class MainActivity extends Activity {
             v.setPadding(dp(13)+w.getSystemWindowInsetLeft(),w.getSystemWindowInsetTop()+dp(8),dp(13)+w.getSystemWindowInsetRight(),w.getSystemWindowInsetBottom()+dp(10));return w;
         });
         setContentView(root);
+        paper=pref("paper",0);
         initLayout();
         if(state!=null){
             paper=state.getInt("paper");kb=state.getInt("kb");
@@ -274,7 +406,8 @@ public class MainActivity extends Activity {
         status.setVisibility(View.GONE);status.setText("");
         if(empty)recentFiles();
         else{
-            pageInfo.setText(filters[value(current(),"filter")]);
+            int mode=value(current(),"filter");
+            pageInfo.setText(filters[mode]+(mode==0?"":" "+strength(current())+"%"));
             ((TextView)editor.findViewWithTag("counter")).setText((index+1)+" / "+pages.size());
         }
     }
@@ -421,50 +554,56 @@ public class MainActivity extends Activity {
         });
     }
     Bitmap render(File f){
+        return render(f,value(f,"filter"),strength(f),false);
+    }
+    Bitmap render(File f,int mode,int percent,boolean small){
         BitmapFactory.Options options=new BitmapFactory.Options();
+        if(small){
+            options.inJustDecodeBounds=true;
+            BitmapFactory.decodeFile(f.getPath(),options);
+            options.inJustDecodeBounds=false;
+            options.inSampleSize=1;
+            while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>1350)options.inSampleSize*=2;
+        }
         options.inMutable=true;
         Bitmap b=BitmapFactory.decodeFile(f.getPath(),options);
         if(b==null)return null;
-        int mode=value(f,"filter"),angle=value(f,"rotation");
+        int angle=value(f,"rotation");
         int w=b.getWidth(),h=b.getHeight();
-        if(mode!=0){
-            int[] pixels=new int[w*h];
-            b.getPixels(pixels,0,w,0,0,w,h);
+        if(mode!=0&&percent>0){
+            int[] row=new int[w];
+            boolean local=mode==2||mode==4;
+            byte[] gray=local?new byte[w*h]:null;
             int[] columns=new int[w];
-            int[] color=mode==4?pixels.clone():null;
-            for(int i=0;i<pixels.length;i++){
-                int c=pixels[i],gray=(77*Color.red(c)+150*Color.green(c)+29*Color.blue(c))>>8;
-                pixels[i]=gray;
+            int radius=Math.max(1,Math.min(w,h)/45);
+            if(local){
+                for(int y=0;y<h;y++){
+                    b.getPixels(row,0,w,0,y,w,1);
+                    for(int x=0;x<w;x++)gray[y*w+x]=(byte)Tone.gray(row[x]);
+                }
+                for(int y=0;y<Math.min(radius,h);y++)
+                    for(int x=0;x<w;x++)columns[x]+=gray[y*w+x]&255;
             }
-            int r=Math.max(1,Math.min(w,h)/45);
-            int[] result=new int[w*h];
             for(int y=0;y<h;y++){
-                if(mode==2||mode==4)for(int x=0;x<w;x++){
-                    if(y==0)for(int j=0;j<Math.min(r,h);j++)columns[x]+=pixels[j*w+x];
-                    if(y+r<h)columns[x]+=pixels[(y+r)*w+x];
-                    if(y>r)columns[x]-=pixels[(y-r-1)*w+x];
-                }
+                b.getPixels(row,0,w,0,y,w,1);
                 int sum=0;
-                for(int j=0;j<Math.min(r,w);j++)sum+=columns[j];
-                for(int x=0;x<w;x++){
-                    if(x+r<w)sum+=columns[x+r];
-                    if(x>r)sum-=columns[x-r-1];
-                    int g=pixels[y*w+x];
-                    if(mode==2||mode==4){
-                        int count=(Math.min(h,y+r+1)-Math.max(0,y-r))*(Math.min(w,x+r+1)-Math.max(0,x-r));
-                        if(mode==4){
-                            int c=color[y*w+x];
-                            float gain=Math.min(2.1f,260f/Math.max(1,sum/count));
-                            result[y*w+x]=Color.rgb(Math.min(255,(int)(Color.red(c)*gain)),Math.min(255,(int)(Color.green(c)*gain)),Math.min(255,(int)(Color.blue(c)*gain)));
-                            continue;
-                        }
-                        g=(g<45||g<sum/count-14)?0:255;
-                    }
-                    if(mode==3)g=Math.max(0,Math.min(255,(g-120)*2+128));
-                    result[y*w+x]=Color.rgb(g,g,g);
+                if(local)for(int x=0;x<w;x++){
+                    if(y+radius<h)columns[x]+=gray[(y+radius)*w+x]&255;
+                    if(y>radius)columns[x]-=gray[(y-radius-1)*w+x]&255;
+                    if(x<radius)sum+=columns[x];
                 }
+                for(int x=0;x<w;x++){
+                    int mean=0;
+                    if(local){
+                        if(x+radius<w)sum+=columns[x+radius];
+                        if(x>radius)sum-=columns[x-radius-1];
+                        int count=(Math.min(h,y+radius+1)-Math.max(0,y-radius))*(Math.min(w,x+radius+1)-Math.max(0,x-radius));
+                        mean=sum/count;
+                    }
+                    row[x]=Tone.apply(row[x],mode,mean,percent);
+                }
+                b.setPixels(row,0,w,0,y,w,1);
             }
-            b.setPixels(result,0,w,0,0,w,h);
         }
         if(angle==0)return b;
         Matrix m=new Matrix();m.postRotate(angle);
@@ -482,7 +621,7 @@ public class MainActivity extends Activity {
             try(PdfRenderer pdf=new PdfRenderer(getContentResolver().openFileDescriptor(uri,"r"))){
                 for(int i=0;i<pdf.getPageCount();i++){
                     try(PdfRenderer.Page p=pdf.openPage(i)){
-                        double scale=2200.0/Math.max(p.getWidth(),p.getHeight());
+                        double scale=(double)EDGES[pref("resolution",1)]/Math.max(p.getWidth(),p.getHeight());
                         Bitmap b=Bitmap.createBitmap(Math.max(1,(int)(p.getWidth()*scale)),Math.max(1,(int)(p.getHeight()*scale)),Bitmap.Config.ARGB_8888);
                         b.eraseColor(Color.WHITE);
                         p.render(b,null,null,PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
@@ -494,7 +633,7 @@ public class MainActivity extends Activity {
             Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int w=info.getSize().getWidth(),h=info.getSize().getHeight();
-                double scale=Math.min(1,2200.0/Math.max(w,h));
+                double scale=Math.min(1,(double)EDGES[pref("resolution",1)]/Math.max(w,h));
                 decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));
             });
             append(b,added);
@@ -536,7 +675,7 @@ public class MainActivity extends Activity {
             float factor=1;
             long target=kb*1024L;
             for(int trial=0;trial<6;trial++){
-                try(OutputStream out=new FileOutputStream(tmp)){writeDocument(out,pdf,factor,95-trial*10);}
+                try(OutputStream out=new FileOutputStream(tmp)){writeDocument(out,pdf,factor,JPG[pref("jpg",2)]-trial*10);}
                 if(target==0||tmp.length()<=target||factor<=.24f)break;
                 factor=Math.max(.24f,factor*(float)Math.sqrt((double)target/tmp.length())*.92f);
             }
@@ -566,6 +705,14 @@ public class MainActivity extends Activity {
                     if(clip==null)read(data.getData(),added);
                     else for(int i=0;i<clip.getItemCount();i++)read(clip.getItemAt(i).getUri(),added);
                 } 
+                if(!added.isEmpty()){
+                    SharedPreferences.Editor defaults=getPreferences(0).edit();
+                    for(File page:added){
+                        defaults.putInt(page.getName()+"filter",pref("defaultFilter",0));
+                        defaults.putInt(page.getName()+"strength",pref("defaultStrength",100));
+                    }
+                    defaults.apply();
+                }
                 message=(code==3||code==4)?export(data.getData(),code==3):"";
                 runOnUiThread(()->{
                     busy=false;
