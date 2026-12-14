@@ -1,0 +1,3 @@
+• Atur kecerahan dan kontras setiap halaman dari −100 sampai +100 melalui menu Efek.
+• Lihat perubahan langsung, termasuk saat memakai efek Asli.
+• Ketuk angka di samping slider untuk kembali ke 0. Pilih Terapkan untuk menyimpan atau Batal untuk membuang perubahan.

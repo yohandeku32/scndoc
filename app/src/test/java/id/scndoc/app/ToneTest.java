@@ -15,4 +15,11 @@ public class ToneTest {
         assertEquals(0xff505050,Tone.apply(0xff606060,3,0,100));
         assertEquals(0xff4080c0,Tone.apply(0xff204060,4,130,100));
     }
+    @Test public void neutralAndClipping(){
+        assertEquals(0xff123456,Tone.adjust(0xff123456,Tone.scale(0),Tone.offset(0,0)));
+        assertEquals(0xff80ffff,Tone.adjust(0xff0080ff,1f,Tone.offset(100,0)));
+        assertEquals(0xff00007f,Tone.adjust(0xff0080ff,1f,Tone.offset(-100,0)));
+        assertEquals(0xff808080,Tone.adjust(0xff123456,Tone.scale(-100),Tone.offset(0,-100)));
+        assertEquals(0xff0080ff,Tone.adjust(0xff4080c0,Tone.scale(100),Tone.offset(0,100)));
+    }
 }

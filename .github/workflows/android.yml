@@ -73,10 +73,18 @@ jobs:
           umask 077
           export SCNDOC_KEY_FILE="$RUNNER_TEMP/scndoc.p12"
           trap 'rm -f "$SCNDOC_KEY_FILE"' EXIT
-          export SCNDOC_PASSWORD="${SIGNING%%:*}"
+          if [[ "$SIGNING" != *:* ]]; then
+            echo "::error::SCNDOC_SIGNING tidak memiliki pemisah titik dua"
+            exit 1
+          fi
+          export SCNDOC_PASSWORD="${SIGNING%:*}"
           echo "::add-mask::$SCNDOC_PASSWORD"
-          printf %s "${SIGNING#*:}" | base64 -d > "$SCNDOC_KEY_FILE"
+          printf %s "${SIGNING##*:}" | tr -d '[:space:]' | base64 -d > "$SCNDOC_KEY_FILE"
           unset SIGNING
+          if ! keytool -list -storetype PKCS12 -keystore "$SCNDOC_KEY_FILE" -storepass:env SCNDOC_PASSWORD -alias scndoc >/dev/null 2>&1; then
+            echo "::error::Keystore tidak dapat dibuka dengan password dan alias scndoc"
+            exit 1
+          fi
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk scndoc.apk
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs scndoc.apk > "$RUNNER_TEMP/cert.txt"

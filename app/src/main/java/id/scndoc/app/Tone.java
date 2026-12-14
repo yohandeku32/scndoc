@@ -1,6 +1,18 @@
 package id.scndoc.app;
 
 final class Tone {
+    static float scale(int contrast){return 1f+contrast/100f;}
+    static float offset(int brightness,int contrast){
+        return 128f*(1f-scale(contrast))+brightness*1.28f;
+    }
+    static int clamp(float n){return Math.max(0,Math.min(255,Math.round(n)));}
+    static int adjust(int color,float scale,float offset){
+        if(scale==1f&&offset==0f)return color;
+        return (color&0xff000000)
+            |(clamp(((color>>16)&255)*scale+offset)<<16)
+            |(clamp(((color>>8)&255)*scale+offset)<<8)
+            |clamp((color&255)*scale+offset);
+    }
     static int gray(int c){
         return (77*((c>>16)&255)+150*((c>>8)&255)+29*(c&255))>>8;
     }

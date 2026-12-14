@@ -142,6 +142,20 @@ public class MainActivity extends Activity {
         public void onStartTrackingTouch(SeekBar bar){}
         public void onStopTrackingTouch(SeekBar bar){}
     }
+    SeekBar adjustment(LinearLayout group,String name,int initial){
+        LinearLayout row=line(group);
+        TextView label=text(name,14,ink);row.addView(label,dp(83),dp(48));
+        SeekBar slider=new SeekBar(this);slider.setMax(200);
+        slider.setContentDescription(name);slider.setProgress(initial+100);
+        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(teal));
+        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(teal));
+        row.addView(slider,new LinearLayout.LayoutParams(0,dp(48),1));
+        TextView number=text("",14,teal);number.setGravity(Gravity.CENTER);
+        number.setContentDescription("Atur ulang "+name);
+        number.setOnClickListener(v->slider.setProgress(100));
+        row.addView(number,dp(48),dp(48));slider.setTag(number);
+        return slider;
+    }
     void effects(){
         File page=current();
         if(page==null||shown==null)return;
@@ -158,7 +172,9 @@ public class MainActivity extends Activity {
         canvas.setPadding(dp(12),dp(10),dp(12),dp(10));
         body.addView(canvas,new LinearLayout.LayoutParams(-1,0,1));
         ImageView original=new ImageView(this),layer=new ImageView(this);
-        canvas.addView(original,-1,-1);canvas.addView(layer,-1,-1);
+        FrameLayout composite=new FrameLayout(this);
+        composite.addView(original,-1,-1);composite.addView(layer,-1,-1);
+        canvas.addView(composite,-1,-1);
         ProgressBar loading=new ProgressBar(this);
         canvas.addView(loading,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.CENTER));
         LinearLayout controls=column();controls.setPadding(dp(16),dp(8),dp(16),dp(12));
@@ -172,7 +188,20 @@ public class MainActivity extends Activity {
         amount.setProgressTintList(android.content.res.ColorStateList.valueOf(teal));
         amount.setThumbTintList(android.content.res.ColorStateList.valueOf(teal));
         controls.addView(amount,-1,dp(46));
+        SeekBar light=adjustment(controls,"Kecerahan",value(page,"light"));
+        SeekBar contrast=adjustment(controls,"Kontras",value(page,"contrast"));
         class Preview {
+            void updateTone(){
+                int b=light.getProgress()-100,c=contrast.getProgress()-100;
+                ((TextView)light.getTag()).setText((b>0?"+":"")+b);
+                ((TextView)contrast.getTag()).setText((c>0?"+":"")+c);
+                float s=Tone.scale(c),k=Tone.offset(b,c);
+                Paint paint=new Paint();
+                paint.setColorFilter(new ColorMatrixColorFilter(new float[]{
+                    s,0,0,0,k, 0,s,0,0,k, 0,0,s,0,k, 0,0,0,1,0}));
+                composite.setLayerType(View.LAYER_TYPE_HARDWARE,paint);
+                composite.setLayerPaint(paint);
+            }
             int mode=value(page,"filter");
             volatile int generation=0;
             void blend(){
@@ -206,6 +235,11 @@ public class MainActivity extends Activity {
             }
         }
         Preview live=new Preview();
+        Slider tuning=new Slider(){
+            public void onProgressChanged(SeekBar bar,int n,boolean user){live.updateTone();}
+        };
+        light.setOnSeekBarChangeListener(tuning);contrast.setOnSeekBarChangeListener(tuning);
+        live.updateTone();
         dialog.setOnDismissListener(d->live.generation++);
         amount.setOnSeekBarChangeListener(new Slider(){
             public void onProgressChanged(SeekBar b,int n,boolean user){live.blend();}
@@ -219,7 +253,9 @@ public class MainActivity extends Activity {
         }
         cell(header,button("Terapkan",true,()->{
             getPreferences(0).edit().putInt(page.getName()+"filter",live.mode)
-                .putInt(page.getName()+"strength",amount.getProgress()).apply();
+                .putInt(page.getName()+"strength",amount.getProgress())
+                .putInt(page.getName()+"light",light.getProgress()-100)
+                .putInt(page.getName()+"contrast",contrast.getProgress()-100).apply();
             dialog.dismiss();show();
         }),46,1.2f);
         dialog.setContentView(body);dialog.show();live.select(live.mode);
@@ -570,7 +606,9 @@ public class MainActivity extends Activity {
         if(b==null)return null;
         int angle=value(f,"rotation");
         int w=b.getWidth(),h=b.getHeight();
-        if(mode!=0&&percent>0){
+        int brightness=small?0:value(f,"light"),contrast=small?0:value(f,"contrast");
+        float scale=Tone.scale(contrast),offset=Tone.offset(brightness,contrast);
+        if((mode!=0&&percent>0)||brightness!=0||contrast!=0){
             int[] row=new int[w];
             boolean local=mode==2||mode==4;
             byte[] gray=local?new byte[w*h]:null;
@@ -600,7 +638,7 @@ public class MainActivity extends Activity {
                         int count=(Math.min(h,y+radius+1)-Math.max(0,y-radius))*(Math.min(w,x+radius+1)-Math.max(0,x-radius));
                         mean=sum/count;
                     }
-                    row[x]=Tone.apply(row[x],mode,mean,percent);
+                    row[x]=Tone.adjust(Tone.apply(row[x],mode,mean,percent),scale,offset);
                 }
                 b.setPixels(row,0,w,0,y,w,1);
             }
