@@ -29,9 +29,11 @@ final class Updates {
     private boolean manualRequested;
     void close(){
         main.removeCallbacksAndMessages(null);pending=null;
+        if(current!=null){current.cancelled.set(true);current.dialog.dismiss();}
         io.shutdownNow();
     }
     void resume(){
+        if(current!=null&&current.dialog.isShowing())return;
         if(installing){installing=false;return;}
         if(pending!=null){present();return;}
         check(false);
@@ -52,41 +54,126 @@ final class Updates {
     private String mb(long bytes){
         return String.format(java.util.Locale.forLanguageTag("id-ID"),"%.1f MB",bytes/1000000d);
     }
-    private Dialog card(LinearLayout content){
-        Dialog dialog=new Dialog(host);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        ScrollView scroll=new ScrollView(host);
-        content.setPadding(host.dp(22),host.dp(22),host.dp(22),host.dp(18));
-        scroll.addView(content,-1,-2);
-        dialog.setContentView(scroll);
-        Window window=dialog.getWindow();
-        window.setBackgroundDrawable(host.shape(android.graphics.Color.WHITE,26));
-        window.setDimAmount(.38f);
-        dialog.show();
-        window.setLayout(Math.min(host.dp(410),host.getWindow().getDecorView().getWidth()-host.dp(36)),-2);
-        return dialog;
-    }
-    private TextView heading(LinearLayout panel,String title){
-        TextView text=host.text(title,22,host.ink);
-        text.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        text.setLetterSpacing(-.025f);panel.addView(text,-1,-2);return text;
-    }
-    private void offer(String version,String changes,String url,long length,String digest,PackageInfo local,int code){
-        LinearLayout body=host.column();
-        heading(body,"scndoc "+version+" tersedia");
-        TextView detail=host.text("Versi saat ini "+local.versionName+"   ·   "+mb(length),14,host.secondary);
-        detail.setPadding(0,host.dp(7),0,host.dp(18));body.addView(detail,-1,-2);
-        if(!changes.isEmpty()){
-            TextView notes=host.text(changes.trim(),15,host.ink);
-            notes.setLineSpacing(host.dp(3),1);notes.setPadding(0,0,0,host.dp(18));
-            body.addView(notes,-1,-2);
+    private final class UpdateCard {
+        final Dialog dialog=new Dialog(host);
+        final LinearLayout body=host.column();
+        final TextView state=host.text("",14,host.ink);
+        final TextView percent=host.text("0%",15,host.teal);
+        final TextView bytes=host.text("",13,host.secondary);
+        final LinearLayout actions=new LinearLayout(host);
+        final java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
+        final long size;
+        final Runnable start;
+        final ProgressBar bar=new ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
+        int dp(int n){return host.dp(n);}
+        void gap(LinearLayout parent,int n){parent.addView(new Space(host),-1,dp(n));}
+        void controls(String left,String right,Runnable task){
+            actions.removeAllViews();
+            Button later=host.button(left,false,dialog::dismiss);
+            host.clickable(later,dialog::dismiss,0xffedf0f6,26);
+            actions.addView(later,new LinearLayout.LayoutParams(0,dp(50),1));
+            if(right!=null){
+                actions.addView(new Space(host),dp(10),1);
+                Button go=host.button(right,true,task);
+                host.clickable(go,task,host.teal,26);
+                actions.addView(go,new LinearLayout.LayoutParams(0,dp(50),1.5f));
+            }
         }
-        LinearLayout buttons=host.line(body);
-        Dialog dialog=card(body);
-        host.cell(buttons,host.button("Nanti",false,dialog::dismiss),48,1);
-        host.cell(buttons,host.button("Unduh",true,()->{
-            dialog.dismiss();download(url,length,digest,local,code);
-        }),48,1.3f);
+        UpdateCard(String version,String notes,long length,Runnable action){
+            size=length;start=action;
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            dialog.setOnDismissListener(d->cancelled.set(true));
+            body.setBackground(host.shape(0xffffffff,30));
+            body.setClipToOutline(true);
+            LinearLayout top=host.column();
+            top.setPadding(dp(22),dp(22),dp(22),dp(16));
+            LinearLayout label=host.line(top);
+            ImageView mark=host.icon(R.drawable.ic_scan,host.teal);
+            mark.setBackground(host.shape(0xffedf3ff,13));label.addView(mark,dp(38),dp(38));
+            TextView brand=host.text("scndoc",19,host.ink);
+            brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            brand.setLetterSpacing(-.04f);brand.setPadding(dp(10),0,0,0);
+            label.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+            TextView badge=host.text("v"+version,13,host.teal);
+            badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            badge.setPadding(dp(11),dp(5),dp(11),dp(5));
+            badge.setBackground(host.shape(0xffedf3ff,18));label.addView(badge,-2,-2);
+            gap(top,18);
+            TextView title=host.text("Yang baru",24,host.ink);
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            title.setLetterSpacing(-.035f);top.addView(title,-1,-2);
+            gap(top,4);
+            if(notes.isEmpty())notes="Pembaruan scndoc siap diunduh.";
+            for(String line:notes.split("\\r?\\n")){
+                String note=line.trim().replaceFirst("^[•*-]\\s+","").trim();
+                if(note.isEmpty())continue;
+                LinearLayout row=host.line(top);
+                row.setGravity(Gravity.TOP);row.setPadding(0,dp(9),0,0);
+                View dot=new View(host);dot.setBackground(host.shape(host.teal,4));
+                LinearLayout.LayoutParams pad=new LinearLayout.LayoutParams(dp(6),dp(6));
+                pad.setMargins(dp(2),dp(8),dp(11),0);row.addView(dot,pad);
+                TextView info=host.text(note,15,0xff434c5e);
+                info.setLineSpacing(dp(3),1);row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            }
+            ScrollView scroll=new ScrollView(host);
+            scroll.addView(top,-1,-2);
+            body.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
+            LinearLayout bottom=host.column();
+            bottom.setBackgroundColor(0xfff8f9fc);
+            bottom.setPadding(dp(22),dp(17),dp(22),dp(20));
+            body.addView(bottom,-1,-2);
+            LinearLayout status=host.line(bottom);
+            state.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+            percent.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            status.addView(state,new LinearLayout.LayoutParams(0,-2,1));status.addView(percent,-2,-2);
+            gap(bottom,11);
+            android.graphics.drawable.GradientDrawable track=host.shape(0xffdfe5f0,8);
+            android.graphics.drawable.ScaleDrawable fill=new android.graphics.drawable.ScaleDrawable(
+                host.shape(host.teal,8),Gravity.LEFT,1f,-1f);
+            android.graphics.drawable.LayerDrawable layers=new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{track,fill});
+            layers.setId(0,android.R.id.background);layers.setId(1,android.R.id.progress);
+            bar.setProgressDrawable(layers);bar.setMax(100);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(host.teal));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffdfe5f0));
+            bar.setPadding(0,0,0,0);
+            bottom.addView(bar,-1,dp(8));gap(bottom,8);bottom.addView(bytes,-1,-2);
+            gap(bottom,14);bottom.addView(actions,-1,-2);
+            update(0,0);state.setText("Siap diunduh");
+            controls("Nanti","Unduh",this::begin);
+            dialog.setContentView(body);
+            Window window=dialog.getWindow();
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            window.setDimAmount(.42f);
+            dialog.show();
+            View decor=host.getWindow().getDecorView();
+            int width=Math.min(dp(410),decor.getWidth()-dp(34));
+            int maxHeight=(int)(decor.getHeight()*.85f);
+            body.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxHeight,View.MeasureSpec.AT_MOST));
+            window.setLayout(width,body.getMeasuredHeight());
+        }
+        void begin(){
+            dialog.setCanceledOnTouchOutside(false);
+            update(0,0);
+            controls("Batalkan unduhan",null,null);
+            start.run();
+        }
+        void update(int n,long count){
+            state.setText(n==100?"Memeriksa APK…":"Mengunduh");
+            percent.setText(n+"%");
+            bar.setProgress(n,true);
+            bytes.setText(mb(count)+" dari "+mb(size));
+        }
+        void failed(boolean signature){
+            state.setText(signature?"APK ditolak":"Unduhan gagal");
+            bytes.setText(signature?"Tanda tangan APK berbeda.":"Periksa koneksi dan coba lagi.");
+            controls("Tutup",signature?null:"Coba lagi",this::begin);
+        }
+    }
+    private UpdateCard current;
+    private void offer(String version,String notes,String url,long length,String digest,PackageInfo local,int code){
+        current=new UpdateCard(version,notes,length,()->download(current,url,length,digest,local,code));
     }
     private void install(){
         try{
@@ -96,18 +183,22 @@ final class Updates {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         }catch(Exception e){installing=false;host.toast("Tidak dapat membuka pemasang Android");}
     }
-    private void complete(File target){
+    private void complete(File target,UpdateCard card){
         ready=target;
-        if(host.getPackageManager().canRequestPackageInstalls()){install();return;}
-        new AlertDialog.Builder(host).setTitle("Izinkan instalasi")
-            .setMessage("Aktifkan izin instalasi untuk scndoc di pengaturan Android, lalu kembali untuk melanjutkan.")
-            .setNegativeButton("Nanti",null)
-            .setPositiveButton("Buka pengaturan",(d,i)->{
-                try{
-                    host.startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:"+host.getPackageName())),701);
-                }catch(Exception e){install();}
-            }).show();
+        card.state.setText("Siap dipasang");
+        if(host.getPackageManager().canRequestPackageInstalls()){
+            card.dialog.dismiss();
+            whenReady(this::install);
+            return;
+        }
+        card.bytes.setText("Izinkan instalasi dari scndoc di Android.");
+        card.controls("Nanti","Buka izin",()->{
+            card.dialog.dismiss();
+            try{
+                host.startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:"+host.getPackageName())),701);
+            }catch(Exception e){install();}
+        });
     }
     void permissionResult(){
         if(ready!=null&&ready.exists()&&host.getPackageManager().canRequestPackageInstalls())install();
@@ -198,7 +289,7 @@ final class Updates {
                     whenReady(()->{
                         running=false;manualRequested=false;
                         String version=tag.substring(1,tag.lastIndexOf('-'));
-                        offer(version,changes,url,length,digest,local,code);
+                        offer(version,notes,url,length,digest,local,code);
                     });
                     return;
                 }
@@ -209,22 +300,9 @@ final class Updates {
     private void finish(String message){
         host.runOnUiThread(()->{running=false;if(manualRequested&&!host.isDestroyed())host.toast(message);manualRequested=false;});
     }
-    private void download(String url,long length,String digest,PackageInfo local,int code){
+    private void download(UpdateCard card,String url,long length,String digest,PackageInfo local,int code){
         running=true;
-        LinearLayout body=host.column();
-        TextView status=heading(body,"Mengunduh pembaruan");
-        TextView detail=host.text("0%   ·   0 MB / "+mb(length),15,host.secondary);
-        body.addView(detail,-1,host.dp(44));
-        ProgressBar progress=new ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(host.teal));
-        progress.setMax(100);
-        body.addView(progress,-1,host.dp(16));
-        Dialog dialog=card(body);
-        dialog.setCanceledOnTouchOutside(false);
-        Button stop=host.button("Batalkan unduhan",false,dialog::dismiss);
-        body.addView(stop,-1,host.dp(52));
-        java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
-        dialog.setOnDismissListener(d->cancelled.set(true));
+        java.util.concurrent.atomic.AtomicBoolean cancelled=card.cancelled;
         io.execute(()->{
             File dir=new File(host.getCacheDir(),"updates");dir.mkdirs();
             File target=new File(dir,"scndoc.apk");
@@ -243,9 +321,7 @@ final class Updates {
                         long received=total;
                         if(percent!=previous)host.runOnUiThread(()->{
                             if(cancelled.get())return;
-                            progress.setProgress(percent);
-                            detail.setText(percent+"%   ·   "+mb(received)+" / "+mb(length));
-                            if(percent==100)status.setText("Memeriksa APK…");
+                            card.update(percent,received);
                         });
                         previous=percent;
                     }
@@ -261,19 +337,14 @@ final class Updates {
                 host.runOnUiThread(()->{
                     running=false;
                     if(cancelled.get()||host.isDestroyed())return;
-                    dialog.dismiss();
-                    whenReady(()->complete(target));
+                    complete(target,card);
                 });
             }catch(Exception e){
                 target.delete();
                 host.runOnUiThread(()->{
                     running=false;
                     if(cancelled.get()||host.isDestroyed())return;
-                    dialog.dismiss();
-                    if(e instanceof SecurityException)host.toast("Tanda tangan APK berbeda. Instalasi dihentikan.");
-                    else whenReady(()->new AlertDialog.Builder(host).setTitle("Pembaruan gagal")
-                        .setMessage("Unduhan terputus atau APK tidak valid.")
-                        .setNegativeButton("Tutup",null).setPositiveButton("Coba lagi",(d,i)->check(true)).show());
+                    card.failed(e instanceof SecurityException);
                 });
             }
         });

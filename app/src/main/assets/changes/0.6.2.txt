@@ -1,0 +1,3 @@
+• Catatan perubahan dan progres unduhan kini tampil dalam satu pop-up bersudut membulat.
+• Gulir catatan di atas sambil memantau persentase dan ukuran unduhan di bawah.
+• Batalkan atau coba lagi langsung dari pop-up yang sama.
