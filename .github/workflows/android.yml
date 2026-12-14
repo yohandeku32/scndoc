@@ -91,8 +91,9 @@ jobs:
           fi
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk scndoc.apk
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs scndoc.apk > "$RUNNER_TEMP/cert.txt"
-          grep -Fxi 'Signer #1 certificate SHA-256 digest: ab964693445e24791fda2628efaa3eb9b5deeb2d9c8195a1c8224fab9d5e88d1' "$RUNNER_TEMP/cert.txt" || { echo "::error::Sertifikat APK tidak cocok dengan sertifikat scndoc"; exit 1; }
+          tools_dir="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools_dir/apksigner" verify scndoc.apk
+          java -cp "$tools_dir/lib/apksigner.jar" tools/VerifySigner.java scndoc.apk ab964693445e24791fda2628efaa3eb9b5deeb2d9c8195a1c8224fab9d5e88d1
       - name: Publish new version
         if: steps.signing.outputs.enabled == 'true'
         env:
