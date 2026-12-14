@@ -25,10 +25,10 @@ public class MainActivity extends Activity {
     int index;
     boolean busy;
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    final int ink=0xff142b37, teal=0xff006e62, mist=0xffedf3f5;
+    final int ink=0xff131820, teal=0xff2455ea, mist=0xffffffff;
     LinearLayout home,editor;
     FrameLayout stage;
-    Button backPage,nextPage;
+    ImageView backPage,nextPage;
     int paper,kb;
     Bitmap shown;
     TextView text(String s,int size,int color){
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         b.setTypeface(Typeface.create("sans-serif-medium",0));
         b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),0);
         b.setStateListAnimator(null);b.setTextColor(primary?Color.WHITE:ink);
-        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x24009988),shape(primary?teal:Color.WHITE,16),null));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x242455ea),shape(primary?teal:Color.WHITE,16),null));
         b.setOnClickListener(v->{if(!busy)action.run();});
         return b;
     }
@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
         GmsDocumentScannerOptions options=new GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(true).setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL).build();
-        busy=true;status.setText("Menyiapkan pemindai…");
+        busy=true;status.setVisibility(View.VISIBLE);status.setText("Menyiapkan pemindai…");
         GmsDocumentScanning.getClient(options).getStartScanIntent(this)
           .addOnSuccessListener(this,sender->{
               busy=false;label();
@@ -103,6 +103,136 @@ public class MainActivity extends Activity {
                 }).show();
         }).show();
     }
+    LinearLayout topHome,topEdit,actions,emptyView,recent;
+    ScrollView library;
+    TextView pageInfo;
+    final int secondary=0xff697281;
+    android.graphics.drawable.Drawable glyph(int id,int color){
+        android.graphics.drawable.Drawable d=getDrawable(id).mutate();
+        d.setTint(color);return d;
+    }
+    void clickable(View v,Runnable action,int bg,int radius){
+        v.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x250E4EE9),shape(bg,radius),null));
+        v.setOnClickListener(view->{if(!busy)action.run();});
+    }
+    ImageView icon(int id,int color){
+        ImageView v=new ImageView(this);v.setImageDrawable(glyph(id,color));
+        v.setScaleType(ImageView.ScaleType.CENTER_INSIDE);return v;
+    }
+    ImageView action(LinearLayout bar,int id,String desc,Runnable task){
+        ImageView v=icon(id,ink);v.setContentDescription(desc);
+        clickable(v,task,Color.TRANSPARENT,24);bar.addView(v,dp(48),dp(48));return v;
+    }
+    void tool(LinearLayout bar,int id,String name,Runnable task){
+        LinearLayout item=column();item.setGravity(Gravity.CENTER);
+        item.addView(icon(id,ink),dp(24),dp(28));
+        TextView caption=text(name,12,ink);caption.setGravity(Gravity.CENTER);
+        item.addView(caption,-1,dp(24));clickable(item,task,Color.TRANSPARENT,12);
+        bar.addView(item,new LinearLayout.LayoutParams(0,dp(68),1));
+    }
+    void primary(LinearLayout bar,String title,int id,boolean blue,Runnable task){
+        LinearLayout group=new LinearLayout(this);group.setGravity(Gravity.CENTER);
+        int color=blue?Color.WHITE:ink;
+        group.addView(icon(id,color),dp(24),dp(24));
+        TextView caption=text(title,16,color);
+        caption.setTypeface(Typeface.create("sans-serif-medium",0));caption.setPadding(dp(9),0,0,0);
+        group.addView(caption,-2,-2);clickable(group,task,blue?teal:0xfff1f3f7,15);
+        cell(bar,group,56,blue?1.28f:1);
+    }
+    void recentFiles(){
+        worker.execute(()->{
+            File[] dirs=new File(getFilesDir(),"Dokumen").listFiles(File::isDirectory);
+            ArrayList<File> docs=new ArrayList<>();
+            if(dirs!=null)for(File dir:dirs){
+                File[] files=dir.listFiles(f->f.getName().endsWith(".pdf"));
+                if(files!=null)Collections.addAll(docs,files);
+            }
+            docs.sort((a,b)->Long.compare(b.lastModified(),a.lastModified()));
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                recent.removeAllViews();
+                emptyView.setVisibility(docs.isEmpty()?View.VISIBLE:View.GONE);
+                if(docs.isEmpty())return;
+                TextView heading=text("Terbaru",24,ink);heading.setTypeface(Typeface.DEFAULT_BOLD);
+                recent.addView(heading,-1,dp(68));
+                for(File doc:docs.subList(0,Math.min(docs.size(),20))){
+                    LinearLayout row=line(recent);row.setPadding(0,dp(12),0,dp(12));
+                    ImageView symbol=icon(R.drawable.ic_doc,teal);
+                    symbol.setBackground(shape(0xffeff4ff,9));row.addView(symbol,dp(44),dp(52));
+                    LinearLayout detail=column();detail.setPadding(dp(14),0,0,0);
+                    TextView name=text(doc.getName(),15,ink);
+                    name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    name.setTypeface(Typeface.create("sans-serif-medium",0));
+                    detail.addView(name,-1,dp(25));
+                    String date=android.text.format.DateFormat.format("dd MMM yyyy",doc.lastModified()).toString();
+                    TextView meta=text(doc.getParentFile().getName()+"  ·  "+date+"  ·  "+((doc.length()+1023)/1024)+" KB",12,secondary);
+                    meta.setSingleLine();detail.addView(meta,-1,dp(22));
+                    row.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
+                    row.addView(icon(R.drawable.ic_next,secondary),dp(18),dp(20));
+                    clickable(row,()->onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc))),Color.TRANSPARENT,8);
+                    View rule=new View(this);rule.setBackgroundColor(0xffedf0f4);recent.addView(rule,-1,1);
+                }
+            });
+        });
+    }
+    void addPage(){
+        new AlertDialog.Builder(this).setTitle("Tambah halaman").setItems(
+            new String[]{"Pindai","Impor PDF atau gambar","Kamera biasa"},(d,i)->{
+                if(i==0)scan();else if(i==1)pick();else camera();
+            }).show();
+    }
+    void initLayout(){
+        topHome=line(root);topHome.setPadding(dp(6),dp(5),0,dp(5));
+        TextView brand=text("scndoc",29,ink);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setLetterSpacing(-.05f);
+        topHome.addView(brand,new LinearLayout.LayoutParams(0,dp(56),1));
+        action(topHome,R.drawable.ic_folder,"Folder dokumen",this::folders);
+        action(topHome,R.drawable.ic_camera,"Kamera biasa",this::camera);
+        topEdit=line(root);
+        action(topEdit,R.drawable.ic_more,"Opsi dokumen",this::options);
+        pageInfo=text("",15,ink);pageInfo.setGravity(Gravity.CENTER);
+        pageInfo.setTypeface(Typeface.create("sans-serif-medium",0));
+        topEdit.addView(pageInfo,new LinearLayout.LayoutParams(0,dp(58),1));
+        action(topEdit,R.drawable.ic_folder,"Simpan ke folder",this::folders);
+        Button exportButton=button("Ekspor",true,this::exportMenu);
+        topEdit.addView(exportButton,dp(82),dp(40));
+        status=text("",13,teal);status.setVisibility(View.GONE);status.setGravity(Gravity.CENTER);root.addView(status,-1,-2);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
+        library=new ScrollView(this);library.setFillViewport(true);library.setVerticalScrollBarEnabled(false);
+        home=column();home.setGravity(Gravity.CENTER_VERTICAL);home.setPadding(dp(7),0,dp(7),0);
+        library.addView(home,-1,-2);stage.addView(library,-1,-1);
+        recent=column();home.addView(recent,-1,-2);
+        emptyView=column();emptyView.setGravity(Gravity.CENTER);
+        emptyView.setPadding(0,dp(12),0,dp(44));home.addView(emptyView,-1,-2);
+        ImageView art=new ImageView(this);art.setImageResource(R.drawable.scan);
+        emptyView.addView(art,dp(156),dp(146));
+        TextView title=text("Belum ada dokumen",22,ink);title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setLetterSpacing(-.025f);title.setGravity(Gravity.CENTER);emptyView.addView(title,-1,dp(46));
+        TextView hint=text("Pindai dengan kamera atau impor\nPDF dan gambar dari perangkat.",15,secondary);
+        hint.setGravity(Gravity.CENTER);hint.setLineSpacing(dp(4),1);emptyView.addView(hint,-1,-2);
+        preview=new ImageView(this);preview.setPadding(dp(12),dp(12),dp(12),dp(12));
+        preview.setBackground(shape(0xfff0f2f5,12));
+        preview.setContentDescription("Pratinjau halaman");stage.addView(preview,-1,-1);
+        editor=column();root.addView(editor,-1,-2);
+        LinearLayout nav=line(editor);nav.setGravity(Gravity.CENTER);
+        backPage=action(nav,R.drawable.ic_prev,"Halaman sebelumnya",()->{if(index>0){index--;show();}});
+        TextView counter=text("",14,ink);counter.setGravity(Gravity.CENTER);counter.setTag("counter");
+        nav.addView(counter,dp(88),dp(52));
+        nextPage=action(nav,R.drawable.ic_next,"Halaman berikutnya",()->{if(index+1<pages.size()){index++;show();}});
+        View rule=new View(this);rule.setBackgroundColor(0xffe9ecf0);editor.addView(rule,-1,dp(1));
+        LinearLayout tools=line(editor);
+        tool(tools,R.drawable.ic_crop,"Potong",()->annotate(true));
+        tool(tools,R.drawable.ic_rotate,"Putar",()->edit("rotation",90));
+        tool(tools,R.drawable.ic_effects,"Efek",()->new AlertDialog.Builder(this).setTitle("Efek halaman")
+            .setSingleChoiceItems(filters,value(current(),"filter"),(d,i)->{d.dismiss();edit("filter",i);}).show());
+        tool(tools,R.drawable.ic_ocr,"Teks",this::ocr);
+        tool(tools,R.drawable.ic_pen,"Paraf",()->annotate(false));
+        tool(tools,R.drawable.ic_add,"Tambah",this::addPage);
+        actions=line(root);actions.setPadding(0,dp(8),0,dp(10));
+        primary(actions,"Impor",R.drawable.ic_import_doc,false,this::pick);
+        primary(actions,"Pindai",R.drawable.ic_scan,true,this::scan);
+    }
     public void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().setStatusBarColor(mist);
@@ -113,41 +243,7 @@ public class MainActivity extends Activity {
             v.setPadding(dp(13)+w.getSystemWindowInsetLeft(),w.getSystemWindowInsetTop()+dp(8),dp(13)+w.getSystemWindowInsetRight(),w.getSystemWindowInsetBottom()+dp(10));return w;
         });
         setContentView(root);
-        LinearLayout top=line(root);
-        TextView brand=text("scndoc",29,ink);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setLetterSpacing(-0.045f);
-        cell(top,brand,48,2);
-        cell(top,button("Folder",false,this::folders),44,1);
-        Button more=button("•••",false,this::options);more.setContentDescription("Opsi dokumen");
-        cell(top,more,44,.6f);
-        status=text("",13,teal);status.setGravity(Gravity.CENTER);root.addView(status,-1,dp(32));
-        stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
-        home=column();home.setGravity(Gravity.CENTER);home.setBackground(shape(ink,26));
-        stage.addView(home,-1,-1);
-        ImageView art=new ImageView(this);art.setImageResource(R.drawable.scan);
-        home.addView(art,dp(150),dp(144));
-        TextView title=text("Pindai dokumen",25,Color.WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);
-        home.addView(title);
-        TextView hint=text("Tepi kertas terdeteksi otomatis",14,0xffb6d2d4);
-        home.addView(hint,-2,dp(38));
-        preview=new ImageView(this);preview.setPadding(dp(6),dp(6),dp(6),dp(6));
-        preview.setContentDescription("Pratinjau halaman");stage.addView(preview,-1,-1);
-        editor=column();root.addView(editor,-1,-2);
-        LinearLayout nav=line(editor);
-        cell(nav,backPage=button("‹",false,()->{if(index>0){index--;show();}}),44,.65f);
-        backPage.setContentDescription("Halaman sebelumnya");
-        cell(nav,button("Potong",false,()->annotate(true)),44,1);
-        cell(nav,button("Putar",false,()->edit("rotation",90)),44,1);
-        cell(nav,button("Efek",false,()->new AlertDialog.Builder(this).setTitle("Efek halaman")
-            .setSingleChoiceItems(filters,value(current(),"filter"),(d,i)->{d.dismiss();edit("filter",i);}).show()),44,1);
-        cell(nav,nextPage=button("›",false,()->{if(index+1<pages.size()){index++;show();}}),44,.65f);
-        nextPage.setContentDescription("Halaman berikutnya");
-        LinearLayout tools=line(editor);
-        cell(tools,button("Salin teks",false,this::ocr),46,1);
-        cell(tools,button("Tanda tangan",false,()->annotate(false)),46,1.3f);
-        cell(tools,button("Ekspor",true,this::exportMenu),46,1);
-        LinearLayout actions=line(root);
-        cell(actions,button("＋  Pindai",true,this::scan),54,1);
-        cell(actions,button("Impor berkas",false,this::pick),54,1);
+        initLayout();
         if(state!=null){
             paper=state.getInt("paper");kb=state.getInt("kb");
             for(String name:state.getStringArrayList("files")){
@@ -160,11 +256,19 @@ public class MainActivity extends Activity {
     final String[] filters={"Asli","Abu-abu","Fotokopi","Kontras","Bersih"};
     void label(){
         boolean empty=pages.isEmpty();
-        home.setVisibility(empty?View.VISIBLE:View.GONE);
+        topHome.setVisibility(empty?View.VISIBLE:View.GONE);
+        topEdit.setVisibility(empty?View.GONE:View.VISIBLE);
+        actions.setVisibility(empty?View.VISIBLE:View.GONE);
+        library.setVisibility(empty?View.VISIBLE:View.GONE);
         preview.setVisibility(empty?View.GONE:View.VISIBLE);
         editor.setVisibility(empty?View.GONE:View.VISIBLE);
         backPage.setAlpha(index==0?.35f:1f);nextPage.setAlpha(index+1>=pages.size()?.35f:1f);
-        status.setText(empty?"PDF   /   JPG   /   PNG":"Halaman "+(index+1)+" dari "+pages.size()+"     •     "+filters[value(current(),"filter")]);
+        status.setVisibility(View.GONE);status.setText("");
+        if(empty)recentFiles();
+        else{
+            pageInfo.setText(filters[value(current(),"filter")]);
+            ((TextView)editor.findViewWithTag("counter")).setText((index+1)+" / "+pages.size());
+        }
     }
     void annotate(boolean crop){
         if(shown==null)return;
@@ -197,7 +301,7 @@ public class MainActivity extends Activity {
     }
     void ocr(){
         if(shown==null)return;
-        busy=true;status.setText("Membaca teks…");
+        busy=true;status.setVisibility(View.VISIBLE);status.setText("Membaca teks…");
         TextRecognizer client=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         client.process(InputImage.fromBitmap(shown,0)).addOnCompleteListener(task->{
             client.close();busy=false;label();
@@ -246,7 +350,7 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle(doc.getName()).setItems(new String[]{"Tambahkan ke editor","Hapus PDF"},(a,b)->{
                 if(b==0)onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc)));
                 else new AlertDialog.Builder(this).setMessage("Hapus PDF dari folder ini?")
-                    .setPositiveButton("Hapus",(x,y)->toast(doc.delete()?"PDF dihapus":"Gagal menghapus")).setNegativeButton("Batal",null).show();
+                    .setPositiveButton("Hapus",(x,y)->{toast(doc.delete()?"PDF dihapus":"Gagal menghapus");if(pages.isEmpty())recentFiles();}).setNegativeButton("Batal",null).show();
             }).show();
         });
         dialog.setNegativeButton("Kembali",(d,i)->folders()).show();
@@ -439,7 +543,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
         if(result!=RESULT_OK||code<1||code>5)return;
-        busy=true;status.setText((code<3||code==5)?"Menambahkan halaman…":"Menyimpan…");
+        busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code==5)?"Menambahkan halaman…":"Menyimpan…");
         worker.execute(()->{
             ArrayList<File> added=new ArrayList<>();
             try{
