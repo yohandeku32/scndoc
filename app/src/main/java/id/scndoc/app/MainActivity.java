@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
     LinearLayout root;
     PagePreview preview;
     final Edits edits=new Edits();
-    final String[] adjustments={"filter","strength","rotation","light","contrast"};
+    final String[] adjustments={"filter","strength","rotation","light","contrast","smartOff"};
     ImageView undoButton,redoButton;
     HorizontalScrollView stripView;
     LinearLayout film;
@@ -277,7 +277,13 @@ public class MainActivity extends Activity {
         ProgressBar loading=new ProgressBar(this);
         canvas.addView(loading,new FrameLayout.LayoutParams(dp(40),dp(40),Gravity.CENTER));
         LinearLayout controls=column();controls.setPadding(dp(16),dp(8),dp(16),dp(12));
-        body.addView(controls,-1,-2);
+        ScrollView sliders=new ScrollView(this){
+            protected void onMeasure(int width,int height){
+                int max=(int)(getResources().getDisplayMetrics().heightPixels*.45f);
+                super.onMeasure(width,View.MeasureSpec.makeMeasureSpec(Math.min(max,View.MeasureSpec.getSize(height)),View.MeasureSpec.AT_MOST));
+            }
+        };
+        sliders.addView(controls,-1,-2);body.addView(sliders,-1,-2);
         HorizontalScrollView list=new HorizontalScrollView(this);list.setHorizontalScrollBarEnabled(false);
         LinearLayout strip=new LinearLayout(this);list.addView(strip,-2,-2);controls.addView(list,-1,-2);
         TextView level=text("",15,ink);level.setGravity(Gravity.CENTER);
@@ -289,7 +295,42 @@ public class MainActivity extends Activity {
         controls.addView(amount,-1,dp(46));
         SeekBar light=adjustment(controls,"Kecerahan",value(page,"light"));
         SeekBar contrast=adjustment(controls,"Kontras",value(page,"contrast"));
+        HorizontalScrollView smartBar=new HorizontalScrollView(this);
+        smartBar.setHorizontalScrollBarEnabled(false);
+        LinearLayout switches=new LinearLayout(this);
+        smartBar.addView(switches,-2,-2);
+        controls.addView(smartBar,1,new LinearLayout.LayoutParams(-1,dp(48)));
+        String[] names={"Bayangan","Lipatan","Putihkan","Tajamkan","Bintik","Jaga warna"};
+        ImageView before=new ImageView(this);
+        before.setVisibility(View.GONE);canvas.addView(before,-1,-1);
+        TextView compare=text("Tahan gambar untuk membandingkan",12,secondary);
+        compare.setGravity(Gravity.CENTER);body.addView(compare,2,new LinearLayout.LayoutParams(-1,dp(26)));
+        canvas.setOnTouchListener((v,event)->{
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN&&original.getDrawable()!=null){
+                before.setImageDrawable(original.getDrawable());
+                composite.setVisibility(View.INVISIBLE);before.setVisibility(View.VISIBLE);
+                compare.setText("Sebelum efek");
+            }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                before.setVisibility(View.GONE);before.setImageDrawable(null);
+                composite.setVisibility(View.VISIBLE);
+                compare.setText("Tahan gambar untuk membandingkan");
+            }
+            return true;
+        });
         class Preview {
+            int disabled=value(page,"smartOff");
+            void refreshSwitches(){
+                for(int i=0;i<switches.getChildCount();i++){
+                    Button b=(Button)switches.getChildAt(i);
+                    boolean on=(disabled&(1<<i))==0;
+                    b.setSelected(on);
+                    b.setText((on?"✓  ":"")+names[i]);
+                    b.setContentDescription(names[i]+(on?", aktif":", nonaktif"));
+                    b.setTextColor(on?0xff145c50:secondary);
+                    b.setBackground(shape(on?0xffdaf5ea:0xfff2f3f6,20));
+                }
+            }
             void updateTone(){
                 int b=light.getProgress()-100,c=contrast.getProgress()-100;
                 ((TextView)light.getTag()).setText((b>0?"+":"")+b);
@@ -310,21 +351,26 @@ public class MainActivity extends Activity {
                 amount.setEnabled(mode!=0);
             }
             void select(int id){
+                boolean same=mode==id&&original.getDrawable()!=null;
                 mode=id;
+                smartBar.setVisibility(id==SmartPaper.MODE?View.VISIBLE:View.GONE);
+                refreshSwitches();
+                int flags=disabled;
                 int ticket=++generation;
                 for(int i=0;i<strip.getChildCount();i++){
                     Button tab=(Button)strip.getChildAt(i);
-                    tab.setSelected(i==id);tab.setTextColor(i==id?Color.WHITE:ink);
-                    tab.setBackground(shape(i==id?teal:0xfff1f3f7,12));
+                    boolean picked=((Integer)tab.getTag())==id;
+                    tab.setSelected(picked);tab.setTextColor(picked?Color.WHITE:ink);
+                    tab.setBackground(shape(picked?teal:0xfff1f3f7,12));
                 }
-                list.post(()->list.smoothScrollTo(strip.getChildAt(id).getLeft()-dp(48),0));
-                blend();layer.setImageDrawable(null);
+                list.post(()->list.smoothScrollTo(strip.findViewWithTag(Integer.valueOf(id)).getLeft()-dp(48),0));
+                blend();if(!same)layer.setImageDrawable(null);
                 loading.setVisibility(View.VISIBLE);
                 worker.execute(()->{
                     if(ticket!=generation)return;
                     Bitmap base=render(page,0,0,true);
                     if(ticket!=generation)return;
-                    Bitmap filtered=id==0?null:render(page,id,100,true);
+                    Bitmap filtered=id==0?null:render(page,id,100,true,1350,flags);
                     runOnUiThread(()->{
                         if(ticket!=generation||!dialog.isShowing())return;
                         original.setImageBitmap(base);layer.setImageBitmap(filtered);
@@ -343,9 +389,18 @@ public class MainActivity extends Activity {
         amount.setOnSeekBarChangeListener(new Slider(){
             public void onProgressChanged(SeekBar b,int n,boolean user){live.blend();}
         });
-        for(int i=0;i<filters.length;i++){
-            final int id=i;
-            Button tab=button(filters[i],false,()->live.select(id));
+        for(int i=0;i<names.length;i++){
+            final int bit=1<<i;
+            Button item=button(names[i],false,()->{
+                live.disabled^=bit;live.select(SmartPaper.MODE);
+            });
+            item.setTextSize(13);item.setPadding(dp(13),0,dp(13),0);
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,dp(40));
+            params.setMargins(0,dp(6),dp(6),0);switches.addView(item,params);
+        }
+        for(int id:new int[]{0,SmartPaper.MODE,1,2,3,4}){
+            Button tab=button(filters[id],false,()->live.select(id));
+            tab.setTag(id);
             tab.setPadding(dp(14),0,dp(14),0);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));
             lp.setMargins(0,0,dp(6),0);strip.addView(tab,lp);
@@ -353,6 +408,7 @@ public class MainActivity extends Activity {
         cell(header,button("Terapkan",true,()->{
             checkpoint();
             getPreferences(0).edit().putInt(page.getName()+"filter",live.mode)
+                .putInt(page.getName()+"smartOff",live.disabled)
                 .putInt(page.getName()+"strength",amount.getProgress())
                 .putInt(page.getName()+"light",light.getProgress()-100)
                 .putInt(page.getName()+"contrast",contrast.getProgress()-100).apply();
@@ -384,7 +440,7 @@ public class MainActivity extends Activity {
     void forgetPages(List<File> files){
         SharedPreferences.Editor e=getPreferences(0).edit();
         for(File f:files){
-            for(String key:new String[]{"filter","strength","rotation","light","contrast"})e.remove(f.getName()+key);
+            for(String key:adjustments)e.remove(f.getName()+key);
         }
         e.apply();
         worker.execute(()->{for(File f:files)f.delete();});
@@ -766,7 +822,7 @@ public class MainActivity extends Activity {
         }
         show();
     }
-    final String[] filters={"Asli","Abu-abu","Fotokopi","Kontras","Bersih"};
+    final String[] filters={"Asli","Abu-abu","Fotokopi","Kontras","Bersih","Pintar"};
     void label(){
         boolean empty=pages.isEmpty();
         filmstrip();
@@ -965,6 +1021,9 @@ public class MainActivity extends Activity {
         return render(f,mode,percent,small,small?1350:0);
     }
     Bitmap render(File f,int mode,int percent,boolean small,int maxEdge){
+        return render(f,mode,percent,small,maxEdge,value(f,"smartOff"));
+    }
+    Bitmap render(File f,int mode,int percent,boolean small,int maxEdge,int flags){
         BitmapFactory.Options options=new BitmapFactory.Options();
         if(maxEdge>0){
             options.inJustDecodeBounds=true;
@@ -983,17 +1042,19 @@ public class MainActivity extends Activity {
         if((mode!=0&&percent>0)||brightness!=0||contrast!=0){
             int[] row=new int[w];
             boolean local=mode==2||mode==4;
-            byte[] gray=local?new byte[w*h]:null;
+            boolean smart=mode==SmartPaper.MODE&&percent>0;
+            byte[] gray=local||smart?new byte[w*h]:null;
             int[] columns=new int[w];
             int radius=Math.max(1,Math.min(w,h)/45);
-            if(local){
+            if(local||smart){
                 for(int y=0;y<h;y++){
                     b.getPixels(row,0,w,0,y,w,1);
                     for(int x=0;x<w;x++)gray[y*w+x]=(byte)Tone.gray(row[x]);
                 }
-                for(int y=0;y<Math.min(radius,h);y++)
+                if(local)for(int y=0;y<Math.min(radius,h);y++)
                     for(int x=0;x<w;x++)columns[x]+=gray[y*w+x]&255;
             }
+            SmartPaper enhancer=smart?new SmartPaper(gray,w,h,flags):null;
             for(int y=0;y<h;y++){
                 b.getPixels(row,0,w,0,y,w,1);
                 int sum=0;
@@ -1010,7 +1071,8 @@ public class MainActivity extends Activity {
                         int count=(Math.min(h,y+radius+1)-Math.max(0,y-radius))*(Math.min(w,x+radius+1)-Math.max(0,x-radius));
                         mean=sum/count;
                     }
-                    row[x]=Tone.adjust(Tone.apply(row[x],mode,mean,percent),scale,offset);
+                    int filtered=smart?enhancer.process(row[x],x,y,percent):Tone.apply(row[x],mode,mean,percent);
+                    row[x]=Tone.adjust(filtered,scale,offset);
                 }
                 b.setPixels(row,0,w,0,y,w,1);
             }
