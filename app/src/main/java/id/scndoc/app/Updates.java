@@ -216,7 +216,7 @@ final class Updates {
         return c;
     }
     void history(){
-        StringBuilder body=new StringBuilder();
+        Panel panel=new Panel(host,"Riwayat versi",R.drawable.ic_history,host.teal,false);
         try{
             String[] files=host.getAssets().list("changes");
             if(files==null)throw new IOException();
@@ -229,16 +229,16 @@ final class Updates {
                 return y.length-x.length;
             });
             for(String file:files){
-                body.append("scndoc ").append(file.replace(".txt","")).append("\n\n");
+                panel.title("scndoc "+file.replace(".txt",""));
                 try(BufferedReader reader=new BufferedReader(new InputStreamReader(host.getAssets().open("changes/"+file),"UTF-8"))){
                     String line;
-                    while((line=reader.readLine())!=null)body.append(line).append('\n');
+                    while((line=reader.readLine())!=null)panel.note(line);
                 }
-                body.append('\n');
+
             }
         }catch(IOException | NumberFormatException e){host.toast("Riwayat versi tidak tersedia");return;}
-        new AlertDialog.Builder(host).setTitle("Riwayat versi").setMessage(body.toString().trim())
-            .setPositiveButton("Tutup",null).show();
+        panel.show();
+
     }
     void check(boolean manual){
         if(manual)manualRequested=true;
@@ -267,12 +267,12 @@ final class Updates {
                 if(code>=local.getLongVersionCode()&&(host.getApplicationInfo().flags&ApplicationInfo.FLAG_DEBUGGABLE)!=0){
                     whenReady(()->{
                         running=false;manualRequested=false;
-                        new AlertDialog.Builder(host).setTitle("Versi stabil tersedia")
-                            .setMessage("Ini versi debug. Ekspor semua dokumen ke luar aplikasi sebelum beralih ke versi stabil karena tanda tangan berbeda."+changes)
-                            .setPositiveButton("Lihat rilis",(d,i)->{
+                        new Panel(host,"Versi stabil",R.drawable.ic_download,host.teal,true)
+                            .confirm("Ekspor dokumen sebelum beralih dari versi debug. Tanda tangan aplikasinya berbeda."+changes,"Lihat rilis",()->{
+
                                 try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/"+REPO+"/releases/latest")));}
                                 catch(Exception e){host.toast("Buka GitHub Releases scndoc");}
-                            }).setNegativeButton("Nanti",null).show();
+                            });
                     });
                     return;
                 }

@@ -1,0 +1,4 @@
+• Pilih format, kualitas, dan ukuran kertas langsung dari panel bawah.
+• Tambah halaman lewat pintasan Pindai dan Impor.
+• Kelola folder, salin teks, dan baca riwayat versi dengan tampilan baru.
+• Konfirmasi hapus menampilkan nama berkas atau nomor halaman.

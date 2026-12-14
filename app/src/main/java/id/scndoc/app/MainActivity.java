@@ -89,55 +89,45 @@ public class MainActivity extends Activity {
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),request);
     }
     void remove(){
-        new AlertDialog.Builder(this).setMessage("Hapus halaman ini?")
-          .setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,i)->{
-            pages.remove(index).delete();index=Math.max(0,Math.min(index,pages.size()-1));show();
-          }).show();
+        new Panel(this,"Hapus halaman?",R.drawable.ic_delete,Panel.RED,true)
+            .confirm("Halaman "+(index+1)+" akan dihapus dari dokumen ini.","Hapus",()->{
+                pages.remove(index).delete();index=Math.max(0,Math.min(index,pages.size()-1));show();
+            });
     }
     private static final int[] EDGES={1600,2200,3000};
     private static final int[] JPG={80,90,95,100};
     int pref(String key,int fallback){return getPreferences(0).getInt(key,fallback);}
     int strength(File f){return pref(f.getName()+"strength",100);}
-    Spinner choice(LinearLayout form,String title,String[] labels,int selected){
-        TextView caption=text(title,14,secondary);
-        caption.setPadding(dp(4),dp(12),0,0);
-        form.addView(caption,-1,-2);
-        Spinner spinner=new Spinner(this);
-        spinner.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
-        spinner.setSelection(selected);
-        form.addView(spinner,-1,dp(52));
-        return spinner;
-    }
     void settings(){
-        ScrollView scroll=new ScrollView(this);
-        LinearLayout form=column();
-        form.setPadding(dp(18),0,dp(18),dp(12));
-        scroll.addView(form,-1,-2);
-        Spinner resolution=choice(form,"Kualitas pindai dan impor",
-            new String[]{"Hemat · 1600 px","Standar · 2200 px","Tinggi · 3000 px"},pref("resolution",1));
-        form.addView(text("Batas sisi terpanjang untuk halaman baru. Gambar kecil tetap pada ukuran aslinya.",13,secondary));
-        Spinner effect=choice(form,"Efek halaman baru",filters,pref("defaultFilter",0));
+        Panel p=new Panel(this,"Pengaturan",R.drawable.ic_effects,teal,false);
+        Panel.Choice resolution=p.choose("Resolusi halaman baru",new String[]{"1600 px","2200 px","3000 px"},pref("resolution",1));
+        p.note("Batas sisi terpanjang saat memindai atau mengimpor.");
+        Panel.Choice effect=p.choose("Efek awal",filters,pref("defaultFilter",0));
         TextView level=text("",14,ink);
-        form.addView(level,-1,dp(36));
+        p.content.addView(level,-1,dp(32));
         SeekBar amount=new SeekBar(this);
-        amount.setMax(100);
-        amount.setProgress(pref("defaultStrength",100));
-        level.setText("Intensitas awal  ·  "+amount.getProgress()+"%");
+        amount.setMax(100);amount.setProgress(pref("defaultStrength",100));
+        level.setText("Intensitas  ·  "+amount.getProgress()+"%");
         amount.setContentDescription("Intensitas awal");
+        amount.setProgressTintList(android.content.res.ColorStateList.valueOf(teal));
+        amount.setThumbTintList(android.content.res.ColorStateList.valueOf(teal));
         amount.setOnSeekBarChangeListener(new Slider(){
-            public void onProgressChanged(SeekBar bar,int n,boolean user){level.setText("Intensitas awal  ·  "+n+"%");}
+            public void onProgressChanged(SeekBar bar,int n,boolean user){level.setText("Intensitas  ·  "+n+"%");}
         });
-        form.addView(amount,-1,dp(44));
-        Spinner quality=choice(form,"Kualitas ekspor JPG",new String[]{"80%","90%","95%","100%"},pref("jpg",2));
-        Spinner page=choice(form,"Kertas PDF bawaan",new String[]{"Rasio asli","A4 · 210 × 297 mm","F4 · 210 × 330 mm"},pref("paper",0));
-        new AlertDialog.Builder(this).setTitle("Pengaturan").setView(scroll)
-            .setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,i)->{
-                paper=page.getSelectedItemPosition();
-                getPreferences(0).edit().putInt("resolution",resolution.getSelectedItemPosition())
-                    .putInt("defaultFilter",effect.getSelectedItemPosition()).putInt("defaultStrength",amount.getProgress())
-                    .putInt("jpg",quality.getSelectedItemPosition()).putInt("paper",paper).apply();
-                toast("Pengaturan tersimpan");
-            }).show();
+        p.content.addView(amount,-1,dp(44));
+        effect.changed=i->{int show=i==0?View.GONE:View.VISIBLE;level.setVisibility(show);amount.setVisibility(show);};
+        effect.select(effect.selected);
+        Panel.Choice quality=p.choose("Kualitas JPG",new String[]{"80%","90%","95%","100%"},pref("jpg",2));
+        Panel.Choice page=p.choose("Kertas PDF",new String[]{"Asli","A4","F4"},pref("paper",0));
+        p.note("A4  210 × 297 mm     ·     F4  210 × 330 mm");
+        p.action("Simpan perubahan",true,()->{
+            paper=page.selected;
+            getPreferences(0).edit().putInt("resolution",resolution.selected)
+                .putInt("defaultFilter",effect.selected).putInt("defaultStrength",amount.getProgress())
+                .putInt("jpg",quality.selected).putInt("paper",paper).apply();
+            p.close();toast("Pengaturan tersimpan");
+        });
+        p.show();
     }
     abstract static class Slider implements SeekBar.OnSeekBarChangeListener{
         public void onStartTrackingTouch(SeekBar bar){}
@@ -262,10 +252,10 @@ public class MainActivity extends Activity {
         dialog.setContentView(body);dialog.show();live.select(live.mode);
     }
     void newDocument(){
-        new AlertDialog.Builder(this).setMessage("Tutup semua halaman? Perubahan yang belum diekspor akan hilang.")
-            .setNegativeButton("Batal",null).setPositiveButton("Tutup",(a,b)->{
+        new Panel(this,"Mulai dokumen baru?",R.drawable.ic_add,Panel.RED,true)
+            .confirm("Semua halaman akan ditutup. Perubahan yang belum disimpan akan hilang.","Lanjutkan",()->{
                 for(File f:pages)f.delete();pages.clear();index=0;show();
-            }).show();
+            });
     }
     void menuButton(LinearLayout bar,boolean editing){
         ImageView anchor=icon(R.drawable.ic_more,ink);
@@ -473,10 +463,12 @@ public class MainActivity extends Activity {
         }
     }
     void addPage(){
-        new AlertDialog.Builder(this).setTitle("Tambah halaman").setItems(
-            new String[]{"Pindai","Impor PDF atau gambar","Kamera biasa"},(d,i)->{
-                if(i==0)scan();else if(i==1)pick();else camera();
-            }).show();
+        Panel p=new Panel(this,"Tambah halaman",R.drawable.ic_add,teal,false);
+        LinearLayout pair=line(p.content);
+        tile(pair,"Pindai",R.drawable.ic_scan,0xffddf4fa,()->{p.close();scan();});
+        tile(pair,"Impor",R.drawable.ic_import_doc,0xffe0f6df,()->{p.close();pick();});
+        p.row("Kamera biasa",R.drawable.ic_camera,secondary,this::camera);
+        p.show();
     }
     final Updates updates=new Updates(this);
     boolean paused=true;
@@ -592,7 +584,7 @@ public class MainActivity extends Activity {
                 }catch(Exception e){runOnUiThread(()->{busy=false;toast("Gagal menerapkan perubahan");});}
             });
         }),52,1.4f);
-        d.setContentView(body);d.show();
+        drawing=d;d.setOnDismissListener(v->drawing=null);d.setContentView(body);d.show();
         if(crop)m.detect();
     }
     void ocr(){
@@ -603,80 +595,92 @@ public class MainActivity extends Activity {
             client.close();busy=false;label();
             if(isDestroyed()||isFinishing())return;
             if(!task.isSuccessful()||task.getResult().getText().trim().isEmpty()){toast("Teks belum terbaca");return;}
-            EditText result=new EditText(this);result.setText(task.getResult().getText());result.setMaxLines(14);
-            new AlertDialog.Builder(this).setTitle("Hasil OCR").setView(result)
-                .setPositiveButton("Salin",(d,i)->{
-                    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("scndoc",result.getText().toString()));
-                    toast("Teks disalin");
-                }).setNegativeButton("Tutup",null).show();
+            Panel p=new Panel(this,"Hasil OCR",R.drawable.ic_ocr,0xff6544bb,false);
+            EditText result=p.input("Teks hasil pindai",true);
+            result.setText(task.getResult().getText());
+            p.action("Salin teks",true,()->{
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("scndoc",result.getText().toString()));
+                p.close();toast("Teks disalin");
+            });
+            p.show();
         });
     }
-    File archive;
     void folders(){
         File base=new File(getFilesDir(),"Dokumen");base.mkdirs();
         File[] dirs=base.listFiles(File::isDirectory);
-        if(dirs==null)return;
+        if(dirs==null){toast("Folder tidak dapat dibuka");return;}
         Arrays.sort(dirs);
-        String[] names=new String[dirs.length+1];names[0]="＋  Folder baru";
-        for(int j=0;j<dirs.length;j++)names[j+1]=dirs[j].getName();
-        new AlertDialog.Builder(this).setTitle("Folder di perangkat").setItems(names,(d,i)->{
-            if(i>0){openFolder(dirs[i-1]);return;}
-            EditText input=new EditText(this);input.setHint("Nama folder");input.setSingleLine();
-            new AlertDialog.Builder(this).setTitle("Folder baru").setView(input).setPositiveButton("Buat",(a,b)->{
+        Panel p=new Panel(this,"Folder",R.drawable.ic_folder,0xff996009,false);
+        if(dirs.length==0)p.note("Buat folder pertama untuk menyimpan PDF di perangkat ini.");
+        for(File dir:dirs)p.row(dir.getName(),R.drawable.ic_folder,0xff996009,()->openFolder(dir));
+        p.action("Buat folder",true,()->{
+            p.close();
+            Panel create=new Panel(this,"Folder baru",R.drawable.ic_folder,teal,true);
+            EditText input=create.input("Nama folder",false);
+            TextView error=text("",13,Panel.RED);
+            error.setVisibility(View.GONE);create.content.addView(error,-1,-2);
+            create.action("Batal",false,create::close);
+            create.action("Buat",true,()->{
                 String name=input.getText().toString().trim();
-                if(name.isEmpty()||name.contains("/")||name.startsWith(".")){toast("Nama folder tidak valid");return;}
                 File dir=new File(base,name);
-                if(dir.mkdir()||dir.isDirectory())openFolder(dir);else toast("Gagal membuat folder");
-            }).show();
-        }).show();
+                if(name.isEmpty()||name.contains("/")||name.startsWith(".")||name.indexOf(0)>=0){
+                    error.setText("Masukkan nama tanpa garis miring atau titik di awal.");
+                }else if(dir.mkdir()||dir.isDirectory()){
+                    create.close();openFolder(dir);return;
+                }else error.setText("Folder tidak dapat dibuat.");
+                error.setVisibility(View.VISIBLE);
+            });
+            create.show();
+        });
+        p.show();
     }
     void openFolder(File dir){
         File[] docs=dir.listFiles(f->f.getName().endsWith(".pdf"));
-        if(docs==null)return;
+        if(docs==null){toast("Folder tidak dapat dibuka");return;}
         Arrays.sort(docs,Collections.reverseOrder());
-        ArrayList<String> items=new ArrayList<>();
-        int offset=pages.isEmpty()?0:1;
-        if(offset==1)items.add("Simpan salinan PDF di sini");
-        for(File doc:docs)items.add(doc.getName());
-        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(dir.getName());
-        if(items.isEmpty())dialog.setMessage("Belum ada dokumen");
-        else dialog.setItems(items.toArray(new String[0]),(d,i)->{
-            if(i<offset){archive=dir;exportMenu();return;}
-            File doc=docs[i-offset];
-            new AlertDialog.Builder(this).setTitle(doc.getName()).setItems(new String[]{"Tambahkan ke editor","Hapus PDF"},(a,b)->{
-                if(b==0)onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc)));
-                else new AlertDialog.Builder(this).setMessage("Hapus PDF dari folder ini?")
-                    .setPositiveButton("Hapus",(x,y)->{toast(doc.delete()?"PDF dihapus":"Gagal menghapus");if(pages.isEmpty())recentFiles();}).setNegativeButton("Batal",null).show();
-            }).show();
+        Panel p=new Panel(this,dir.getName(),R.drawable.ic_folder,teal,false);
+        if(docs.length==0)p.note("Folder ini masih kosong.");
+        for(File doc:docs)p.row(doc.getName(),R.drawable.ic_doc,teal,()->{
+            Panel file=new Panel(this,doc.getName(),R.drawable.ic_doc,teal,false);
+            file.note(dir.getName()+"   ·   "+((doc.length()+1023)/1024)+" KB");
+            file.row("Tambahkan ke editor",R.drawable.ic_add,teal,()->onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc))));
+            file.row("Hapus PDF",R.drawable.ic_delete,Panel.RED,()->
+                new Panel(this,"Hapus PDF?",R.drawable.ic_delete,Panel.RED,true)
+                .confirm(doc.getName()+" akan dihapus dari folder "+dir.getName()+".","Hapus",()->{
+                    toast(doc.delete()?"PDF dihapus":"Gagal menghapus");
+                    if(pages.isEmpty())recentFiles();
+                }));
+            file.show();
         });
-        dialog.setNegativeButton("Kembali",(d,i)->folders()).show();
+        p.action("Kembali",false,()->{p.close();folders();});
+        if(!pages.isEmpty())p.action("Simpan di sini",true,()->{p.close();exportMenu(dir);});
+        p.show();
     }
-    void exportMenu(){
-        File dir=archive;archive=null;
-        LinearLayout form=column();form.setPadding(dp(22),dp(8),dp(22),0);
-        Spinner format=new Spinner(this);
-        format.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,
-            dir==null?new String[]{"PDF • Semua halaman","JPG • Halaman ini"}:new String[]{"PDF • Semua halaman"}));
-        form.addView(format,-1,dp(52));
-        Spinner size=new Spinner(this);
-        size.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Rasio asli","A4 · 210 × 297 mm","F4 · 210 × 330 mm"}));
-        size.setSelection(paper);form.addView(size,-1,dp(52));
-        format.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            public void onItemSelected(AdapterView<?> a,View v,int i,long id){size.setEnabled(i==0);}
-            public void onNothingSelected(AdapterView<?> a){}
-        });
-        EditText target=new EditText(this);target.setHint("Target KB (opsional)");
+    void exportMenu(){exportMenu(null);}
+    void exportMenu(File dir){
+        Panel p=new Panel(this,"Ekspor",R.drawable.ic_convert,Panel.GREEN,false);
+        Panel.Choice format=p.choose("Format",dir==null?new String[]{"PDF","JPG"}:new String[]{"PDF"},0);
+        TextView info=text("",14,secondary);p.content.addView(info,-1,-2);
+        Panel.Choice size=p.choose("Ukuran kertas",new String[]{"Asli","A4","F4"},paper);
+        format.changed=i->{
+            size.box.setVisibility(i==0?View.VISIBLE:View.GONE);
+            info.setText(i==0?"Semua halaman ("+pages.size()+")":"Hanya halaman "+(index+1));
+        };
+        format.select(0);
+        p.title("Ukuran file");
+        EditText target=p.input("Target KB (opsional)",false);
         target.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        if(kb>0)target.setText(String.valueOf(kb));form.addView(target);
-        form.addView(text("Kosongkan untuk kualitas penuh. Ukuran kecil dapat mengurangi ketajaman teks.",13,ink));
-        new AlertDialog.Builder(this).setTitle("Ekspor dokumen").setView(form).setNegativeButton("Batal",null)
-            .setPositiveButton("Simpan",(d,i)->{
-                paper=size.getSelectedItemPosition();
-                try{kb=target.length()==0?0:Integer.parseInt(target.getText().toString());}
-                catch(Exception e){toast("Target KB tidak valid");return;}
-                if(dir==null)save(format.getSelectedItemPosition()==0?3:4);
-                else onActivityResult(3,RESULT_OK,new Intent().setData(Uri.fromFile(new File(dir,"scndoc-"+System.currentTimeMillis()+".pdf"))));
-            }).show();
+        if(kb>0)target.setText(String.valueOf(kb));
+        p.note("Kosongkan untuk mempertahankan kualitas. Target KB bersifat perkiraan.");
+        TextView error=text("",13,Panel.RED);error.setVisibility(View.GONE);p.content.addView(error,-1,-2);
+        p.action("Simpan",true,()->{
+            try{kb=target.length()==0?0:Integer.parseInt(target.getText().toString());}
+            catch(NumberFormatException e){error.setText("Masukkan ukuran dalam KB yang valid.");error.setVisibility(View.VISIBLE);return;}
+            paper=size.selected;p.close();
+            if(dir==null)save(format.selected==0?3:4);
+            else onActivityResult(3,RESULT_OK,new Intent().setData(Uri.fromFile(new File(dir,"scndoc-"+System.currentTimeMillis()+".pdf"))));
+        });
+        p.show();
     }
     protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);out.putInt("paper",paper);out.putInt("kb",kb);
@@ -685,7 +689,24 @@ public class MainActivity extends Activity {
         out.putStringArrayList("files",names);out.putInt("index",index);
     }
     File current(){return pages.isEmpty()?null:pages.get(index);}
-    void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private Dialog drawing;
+    private TextView banner;
+    void toast(String s){
+        if(isFinishing()||isDestroyed())return;
+        ViewGroup decor=(ViewGroup)(drawing!=null?drawing.getWindow():getWindow()).getDecorView();
+        if(banner!=null)decor.removeView(banner);
+        TextView note=text(s,14,Color.WHITE);banner=note;
+        note.setGravity(Gravity.CENTER);note.setPadding(dp(20),dp(13),dp(20),dp(13));
+        note.setBackground(shape(ink,24));note.setElevation(dp(6));
+        note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        lp.setMargins(dp(20),0,dp(20),dp(90)+root.getPaddingBottom());
+        decor.addView(note,lp);note.setAlpha(0);note.setTranslationY(dp(10));
+        note.animate().alpha(1).translationY(0).setDuration(170).start();
+        note.postDelayed(()->note.animate().alpha(0).setDuration(160).withEndAction(()->{
+            decor.removeView(note);if(banner==note)banner=null;
+        }).start(),3000);
+    }
     void save(int request){
         if(current()==null){toast("Tambahkan halaman dulu");return;}
         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
