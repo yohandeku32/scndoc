@@ -1,0 +1,4 @@
+• Beranda baru dengan menu Pindai, Edit, Konversi, dan Folder.
+• Cari PDF tersimpan berdasarkan nama berkas atau folder.
+• Konversi membuka pilihan ekspor PDF dan JPG setelah impor.
+• Atur kecerahan dan kontras di panel Efek. Ketuk nilainya untuk kembali ke 0.
