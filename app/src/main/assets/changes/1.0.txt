@@ -1,0 +1,4 @@
+• Buka ⋮ → PDF Toolbox untuk menggabungkan, mengurutkan, atau mengekspor halaman pilihan.
+• Pisahkan halaman menjadi PDF dalam ZIP. Tambahkan nomor halaman, watermark, target ukuran, atau kata sandi.
+• Buka Paraf → Signature Studio untuk menggambar atau mengimpor tanda tangan dari foto.
+• Sesuaikan posisi, ukuran, rotasi, warna, dan opasitas. Simpan tanda tangan ke koleksi lokal bila diperlukan.

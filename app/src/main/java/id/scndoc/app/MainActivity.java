@@ -188,6 +188,8 @@ public class MainActivity extends Activity {
               catch(Exception e){camera();}
           }).addOnFailureListener(this,e->{if(returnRequested){finishWork();return;}busy=false;label();toast("Modul belum siap. Membuka kamera biasa.");camera();});
     }
+    final PdfTools pdfTools=new PdfTools(this);
+    final Signatures signatures=new Signatures(this);
     void pick(){pick(2);}
     void pick(int request){
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
@@ -558,6 +560,7 @@ public class MainActivity extends Activity {
         }
         Menu menu=new Menu();
         if(editing)menu.row(R.drawable.ic_add,"Dokumen baru",this::newDocument);
+        menu.row(R.drawable.ic_convert,"PDF Toolbox",pdfTools::menu);
         menu.row(R.drawable.ic_camera,"Kamera biasa",this::camera);
         menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
         menu.divider();
@@ -794,7 +797,7 @@ public class MainActivity extends Activity {
         tool(tools,R.drawable.ic_rotate,"Putar",()->edit("rotation",90));
         tool(tools,R.drawable.ic_effects,"Efek",this::effects);
         tool(tools,R.drawable.ic_ocr,"Teks",this::ocr);
-        tool(tools,R.drawable.ic_pen,"Paraf",()->annotate(false));
+        tool(tools,R.drawable.ic_pen,"Paraf",signatures::menu);
         tool(tools,R.drawable.ic_add,"Tambah",this::addPage);
         navigation();
     }
@@ -814,6 +817,8 @@ public class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33)registerBack();
         if(state!=null){
             paper=state.getInt("paper");kb=state.getInt("kb");
+            String prepared=state.getString("prepared");
+            if(prepared!=null&&prepared.matches("toolbox[0-9]+[.](pdf|zip)"))pdfTools.pending=new File(getCacheDir(),prepared);
             String id=state.getString("activeScan");
             if(id!=null){
                 ScanRecord saved=ScanRecord.decode(id,history.getString(id,null),scanDir());
@@ -942,6 +947,7 @@ public class MainActivity extends Activity {
     void exportMenu(){exportMenu(null);}
     void exportMenu(File dir){
         Panel p=new Panel(this,"Ekspor",R.drawable.ic_convert,Panel.GREEN,false);
+        if(dir==null)p.row("PDF Toolbox",R.drawable.ic_grid,Panel.GREEN,pdfTools::menu);
         Panel.Choice format=p.choose("Format",dir==null?new String[]{"PDF","JPG"}:new String[]{"PDF"},0);
         TextView info=text("",14,secondary);p.content.addView(info,-1,-2);
         Panel.Choice size=p.choose("Ukuran kertas",new String[]{"Asli","A4","F4"},paper);
@@ -968,6 +974,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);out.putInt("paper",paper);out.putInt("kb",kb);
         out.putString("activeScan",activeId);
+        if(pdfTools.pending!=null)out.putString("prepared",pdfTools.pending.getName());
     }
     File current(){return pages.isEmpty()?null:pages.get(index);}
     private Dialog drawing;
@@ -1124,18 +1131,35 @@ public class MainActivity extends Activity {
             if(!b.compress(Bitmap.CompressFormat.JPEG,quality,out))throw new IOException();
             b.recycle();return;
         }
+        writePdf(out,factor,pages,paper,"",false,0);
+    }
+    void writePdf(OutputStream out,float factor,List<File> source,int sheet,String watermark,boolean numbers,int offset)throws IOException{
         PdfDocument doc=new PdfDocument();
         try{
             int i=0;
-            for(File file:pages){
+            for(File file:source){
                 Bitmap b=scaled(file,factor);
-                int[] size=Paper.size(paper,b.getWidth(),b.getHeight());
+                int[] size=Paper.size(sheet,b.getWidth(),b.getHeight());
                 int w=size[0],h=size[1];
                 PdfDocument.Page p=doc.startPage(new PdfDocument.PageInfo.Builder(w,h,++i).create());
-                float ratio=Math.min((float)w/b.getWidth(),(float)h/b.getHeight());
-                float x=(w-b.getWidth()*ratio)/2,y=(h-b.getHeight()*ratio)/2;
+                int available=numbers?Math.max(1,h-26):h;
+                float ratio=Math.min((float)w/b.getWidth(),(float)available/b.getHeight());
+                float x=(w-b.getWidth()*ratio)/2,y=(available-b.getHeight()*ratio)/2;
                 p.getCanvas().drawColor(Color.WHITE);
-                p.getCanvas().drawBitmap(b,null,new RectF(x,y,w-x,h-y),new Paint(Paint.FILTER_BITMAP_FLAG));
+                p.getCanvas().drawBitmap(b,null,new RectF(x,y,w-x,available-y),new Paint(Paint.FILTER_BITMAP_FLAG));
+                Canvas canvas=p.getCanvas();
+                Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+                ink.setTextAlign(Paint.Align.CENTER);
+                if(!watermark.isEmpty()){
+                    ink.setColor(0x50515b74);ink.setTextSize(48);
+                    ink.setTextSize(Math.min(48,48*w*.85f/Math.max(1,ink.measureText(watermark))));
+                    canvas.save();canvas.rotate(-30,w/2f,h/2f);
+                    canvas.drawText(watermark,w/2f,h/2f,ink);canvas.restore();
+                }
+                if(numbers){
+                    ink.setTextSize(12);ink.setColor(0xff273044);
+                    canvas.drawText(String.valueOf(offset+i),w/2f,h-8,ink);
+                }
                 doc.finishPage(p);b.recycle();
             }
             doc.writeTo(out);
@@ -1162,7 +1186,9 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
         if(code==701){updates.permissionResult();return;}
-        if(result!=RESULT_OK||code<1||code>6)return;
+        if(code==810){pdfTools.deliver(result,data);return;}
+        if(code==811){if(result==RESULT_OK)signatures.imported(data);return;}
+        if(result!=RESULT_OK||code<1||code>7)return;
         busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?"Menambahkan halaman…":"Menyimpan…");
         worker.execute(()->{
             ArrayList<File> added=new ArrayList<>();
@@ -1173,7 +1199,7 @@ public class MainActivity extends Activity {
                     if(scan==null||scan.getPages()==null)throw new IOException();
                     for(GmsDocumentScanningResult.Page page:scan.getPages())read(page.getImageUri(),added);
                 }else if(code==1)read(Capture.URI,added);
-                else if(code==2||code==6){
+                else if(code==2||code==6||code==7){
                     ClipData clip=data.getClipData();
                     if(clip==null)read(data.getData(),added);
                     else for(int i=0;i<clip.getItemCount();i++)read(clip.getItemAt(i).getUri(),added);
@@ -1189,7 +1215,7 @@ public class MainActivity extends Activity {
                 message=(code==3||code==4)?export(data.getData(),code==3):"";
                 runOnUiThread(()->{
                     busy=false;
-                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();}
+                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();if(code==7&&!pages.isEmpty())pdfTools.menu();}
                     else{finishWork();label();toast(message);}
                 });
             }catch(Exception e){
