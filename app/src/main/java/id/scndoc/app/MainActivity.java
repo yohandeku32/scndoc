@@ -201,7 +201,8 @@ public class MainActivity extends Activity {
                 if(b==null||!b.compress(Bitmap.CompressFormat.JPEG,95,out))throw new IOException();
                 b.recycle();return;
             }
-            try(PdfDocument doc=new PdfDocument()){
+            PdfDocument doc=new PdfDocument();
+            try{
                 int i=0;
                 for(File file:pages){
                     Bitmap b=render(file);
@@ -213,7 +214,7 @@ public class MainActivity extends Activity {
                     doc.finishPage(p);b.recycle();
                 }
                 doc.writeTo(out);
-            }
+            }finally{doc.close();}
         }
     }
     protected void onActivityResult(int code,int result,Intent data){
