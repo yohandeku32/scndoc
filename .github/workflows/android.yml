@@ -69,7 +69,7 @@ jobs:
         env:
           SIGNING: ${{ secrets.SCNDOC_SIGNING }}
         run: |
-          set -eu
+          set -euo pipefail
           umask 077
           export SCNDOC_KEY_FILE="$RUNNER_TEMP/scndoc.p12"
           trap 'rm -f "$SCNDOC_KEY_FILE"' EXIT
@@ -79,7 +79,8 @@ jobs:
           unset SIGNING
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk scndoc.apk
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify scndoc.apk
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs scndoc.apk > "$RUNNER_TEMP/cert.txt"
+          grep -Fxi 'Signer #1 certificate SHA-256 digest: ab964693445e24791fda2628efaa3eb9b5deeb2d9c8195a1c8224fab9d5e88d1' "$RUNNER_TEMP/cert.txt" || { echo "::error::Sertifikat APK tidak cocok dengan sertifikat scndoc"; exit 1; }
       - name: Publish new version
         if: steps.signing.outputs.enabled == 'true'
         env:
@@ -94,3 +95,12 @@ jobs:
           notes="app/src/main/assets/changes/$name.txt"
           test -s "$notes" || { echo "::error::Catatan rilis $name belum diisi"; exit 1; }
           gh release create "$tag" scndoc.apk --target "$GITHUB_SHA" --title "scndoc $name" --notes-file "$notes"
+          gh release view "$tag" --json body,assets,url > "$RUNNER_TEMP/release.json"
+          python3 - "$RUNNER_TEMP/release.json" "$notes" <<'PY'
+          import json, sys, pathlib
+          data = json.load(open(sys.argv[1]))
+          assert data['body'].strip() == pathlib.Path(sys.argv[2]).read_text().strip()
+          apk = next(a for a in data['assets'] if a['name'] == 'scndoc.apk')
+          assert apk['size'] == pathlib.Path('scndoc.apk').stat().st_size
+          print(data['url'], apk['size'])
+          PY
