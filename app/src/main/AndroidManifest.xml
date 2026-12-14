@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 <application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:allowBackup="false" android:label="scndoc" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
 <intent-filter>
@@ -7,4 +9,7 @@
 </intent-filter>
 </activity>
 <provider android:name=".Capture" android:authorities="id.scndoc.app.capture" android:exported="false" android:grantUriPermissions="true"/>
+<provider android:name="androidx.core.content.FileProvider" android:authorities="id.scndoc.app.updates" android:exported="false" android:grantUriPermissions="true">
+    <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths"/>
+</provider>
 </application></manifest>

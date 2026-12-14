@@ -1,4 +1,16 @@
-# scndoc 0.2
+# scndoc 0.4
+
+## Pembaruan di aplikasi
+
+Rilis stabil diterbitkan sebagai scndoc.apk pada GitHub Releases setelah tes dan build sukses di main, hanya bila rahasia SCNDOC_SIGNING tersedia dan tag versi baru. Naikkan versionCode serta versionName untuk setiap pembaruan. Aplikasi mengecek rilis publik ketika dibuka, maksimal sekali per menit selama proses berjalan. Menu lainnya menyediakan pemeriksaan manual. Tidak ada foto atau dokumen yang dikirim dalam pemeriksaan ini.
+
+### Penyiapan satu kali di Linux
+
+Pemilik repo menjalankan `bash setup-release.sh` dari checkout main dengan JDK, openssl dan GitHub CLI yang sudah login. Skrip membuat kunci di ~/.local/share/scndoc-signing, memasukkannya ke GitHub Actions Secrets dan memulai workflow. Simpan cadangan aman. Jangan commit atau bagikan kunci maupun kata sandi. Jangan izinkan kode tidak tepercaya masuk ke main.
+
+Pasang APK stabil pertama dari Releases. Build debug memakai kunci sementara yang berbeda. Ekspor dokumen ke penyimpanan umum sebelum mencopot debug jika Android menolak pemasangan. Versi lama sampai 0.3 belum memiliki pemeriksa pembaruan. Instalasi tetap memerlukan izin pengguna.
+
+## Pemindaian
 
 Android 9+ · Java · SDK 35 · Gradle 8.9 · JDK 17
 

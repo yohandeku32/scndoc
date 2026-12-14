@@ -182,12 +182,20 @@ public class MainActivity extends Activity {
                 if(i==0)scan();else if(i==1)pick();else camera();
             }).show();
     }
+    final Updates updates=new Updates(this);
+    protected void onResume(){
+        super.onResume();
+        updates.check(false);
+    }
     void initLayout(){
         topHome=line(root);topHome.setPadding(dp(6),dp(5),0,dp(5));
         TextView brand=text("scndoc",29,ink);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setLetterSpacing(-.05f);
         topHome.addView(brand,new LinearLayout.LayoutParams(0,dp(56),1));
         action(topHome,R.drawable.ic_folder,"Folder dokumen",this::folders);
-        action(topHome,R.drawable.ic_camera,"Kamera biasa",this::camera);
+        action(topHome,R.drawable.ic_more,"Lainnya",()->new AlertDialog.Builder(this)
+            .setTitle("scndoc").setItems(new String[]{"Kamera biasa","Periksa pembaruan"},(d,i)->{
+                if(i==0)camera();else updates.check(true);
+            }).show());
         topEdit=line(root);
         action(topEdit,R.drawable.ic_more,"Opsi dokumen",this::options);
         pageInfo=text("",15,ink);pageInfo.setGravity(Gravity.CENTER);
@@ -570,5 +578,5 @@ public class MainActivity extends Activity {
             }finally{if(code==1)new File(getCacheDir(),"photo.jpg").delete();}
         });
     }
-    protected void onDestroy(){worker.shutdown();super.onDestroy();}
+    protected void onDestroy(){updates.close();worker.shutdown();super.onDestroy();}
 }

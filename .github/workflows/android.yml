@@ -1,5 +1,8 @@
 name: Android debug
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -16,7 +19,76 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle :app:testDebugUnitTest :app:assembleDebug
+      - name: Test release build with disposable key
+        run: |
+          set -eu
+          export SCNDOC_KEY_FILE="$RUNNER_TEMP/test.p12"
+          export SCNDOC_PASSWORD="$(openssl rand -hex 24)"
+          trap 'rm -f "$SCNDOC_KEY_FILE"' EXIT
+          keytool -genkeypair -alias scndoc -keystore "$SCNDOC_KEY_FILE" -storetype PKCS12 -keyalg RSA -validity 2 -storepass:env SCNDOC_PASSWORD -dname 'CN=Test'
+          gradle :app:assembleRelease
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: scndoc-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+  release:
+    needs: apk
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: scndoc-stable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check signing configuration
+        id: signing
+        env:
+          SIGNING: ${{ secrets.SCNDOC_SIGNING }}
+        run: |
+          if [ -z "$SIGNING" ]; then
+            echo "::notice::Stable release disabled until SCNDOC_SIGNING is configured"
+            exit 0
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.signing.outputs.enabled == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.signing.outputs.enabled == 'true'
+        with:
+          gradle-version: '8.9'
+      - name: Assemble signed APK
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          SIGNING: ${{ secrets.SCNDOC_SIGNING }}
+        run: |
+          set -eu
+          umask 077
+          export SCNDOC_KEY_FILE="$RUNNER_TEMP/scndoc.p12"
+          trap 'rm -f "$SCNDOC_KEY_FILE"' EXIT
+          export SCNDOC_PASSWORD="${SIGNING%%:*}"
+          echo "::add-mask::$SCNDOC_PASSWORD"
+          printf %s "${SIGNING#*:}" | base64 -d > "$SCNDOC_KEY_FILE"
+          unset SIGNING
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk scndoc.apk
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify scndoc.apk
+      - name: Publish new version
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          name=$(awk '/^ +versionName /{print $2}' app/build.gradle | tr -d "'")
+          code=$(awk '/^ +versionCode /{print $2}' app/build.gradle)
+          tag="v$name-$code"
+          [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)+-[0-9]+$ ]]
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" scndoc.apk --target "$GITHUB_SHA" --title "scndoc $name" --generate-notes

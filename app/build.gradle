@@ -2,15 +2,27 @@ plugins { id 'com.android.application' version '8.7.3' }
 android {
     namespace 'id.scndoc.app'
     compileSdk 35
+    if (System.getenv('SCNDOC_KEY_FILE')) {
+        signingConfigs {
+            stable {
+                storeFile file(System.getenv('SCNDOC_KEY_FILE'))
+                storePassword System.getenv('SCNDOC_PASSWORD')
+                keyAlias 'scndoc'
+                keyPassword System.getenv('SCNDOC_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.stable
+    }
     defaultConfig {
         applicationId 'id.scndoc.app'
         minSdk 28
         targetSdk 35
-        versionCode 3
-        versionName '0.3'
+        versionCode 4
+        versionName '0.4'
     }
 }
 dependencies {
+    implementation 'androidx.core:core:1.13.1'
     implementation 'com.google.mlkit:text-recognition:16.0.1'
     implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
     testImplementation 'junit:junit:4.13.2'
