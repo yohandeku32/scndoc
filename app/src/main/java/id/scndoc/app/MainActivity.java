@@ -77,10 +77,10 @@ public class MainActivity extends Activity {
         busy=true;status.setVisibility(View.VISIBLE);status.setText("Menyiapkan pemindai…");
         GmsDocumentScanning.getClient(options).getStartScanIntent(this)
           .addOnSuccessListener(this,sender->{
-              busy=false;label();
+              if(returnRequested){finishWork();return;}busy=false;label();
               try{startIntentSenderForResult(sender,5,null,0,0,0);}
               catch(Exception e){camera();}
-          }).addOnFailureListener(this,e->{busy=false;label();toast("Modul belum siap. Membuka kamera biasa.");camera();});
+          }).addOnFailureListener(this,e->{if(returnRequested){finishWork();return;}busy=false;label();toast("Modul belum siap. Membuka kamera biasa.");camera();});
     }
     void pick(){pick(2);}
     void pick(int request){
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
     void remove(){
         new Panel(this,"Hapus halaman?",R.drawable.ic_delete,Panel.RED,true)
             .confirm("Halaman "+(index+1)+" akan dihapus dari dokumen ini.","Hapus",()->{
-                pages.remove(index).delete();index=Math.max(0,Math.min(index,pages.size()-1));show();
+                File old=pages.remove(index);index=Math.max(0,Math.min(index,pages.size()-1));show();forgetPages(Collections.singletonList(old));
             });
     }
     private static final int[] EDGES={1600,2200,3000};
@@ -251,11 +251,103 @@ public class MainActivity extends Activity {
         }),46,1.2f);
         dialog.setContentView(body);dialog.show();live.select(live.mode);
     }
-    void newDocument(){
-        new Panel(this,"Mulai dokumen baru?",R.drawable.ic_add,Panel.RED,true)
-            .confirm("Semua halaman akan ditutup. Perubahan yang belum disimpan akan hilang.","Lanjutkan",()->{
-                for(File f:pages)f.delete();pages.clear();index=0;show();
+    void newDocument(){homeScreen();}
+    String activeId;
+    long activeTime;
+    SharedPreferences history;
+    ArrayList<ScanRecord> scans=new ArrayList<>();
+    boolean returnRequested;
+
+    File scanDir(){return getDir("scans",MODE_PRIVATE);}
+    void remember(){
+        if(pages.isEmpty()){
+            if(activeId!=null)history.edit().remove(activeId).apply();
+            activeId=null;
+            return;
+        }
+        if(activeId==null){
+            activeId=UUID.randomUUID().toString();
+            activeTime=System.currentTimeMillis();
+        }
+        ScanRecord item=new ScanRecord(activeId,activeTime,index,pages);
+        history.edit().putString(activeId,item.encode()).apply();
+    }
+    void forgetPages(List<File> files){
+        SharedPreferences.Editor e=getPreferences(0).edit();
+        for(File f:files){
+            for(String key:new String[]{"filter","strength","rotation","light","contrast"})e.remove(f.getName()+key);
+        }
+        e.apply();
+        worker.execute(()->{for(File f:files)f.delete();});
+    }
+    void resumeScan(ScanRecord entry){
+        for(File f:entry.pages)if(!f.isFile()){toast("Ada halaman yang tidak tersedia");return;}
+        activeId=entry.id;activeTime=entry.time;
+        pages.clear();pages.addAll(entry.pages);index=entry.index;
+        search.clearFocus();
+        getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(search.getWindowToken(),0);
+        show();
+    }
+    void homeScreen(){
+        if(busy){returnRequested=true;return;}
+        returnRequested=false;
+        remember();
+        activeId=null;pages.clear();index=0;
+        tab(false);show();
+    }
+    void handleBack(){
+        if(!pages.isEmpty()||busy){homeScreen();return;}
+        if(filesOnly||search.hasFocus()||search.length()>0){tab(false);return;}
+        moveTaskToBack(true);
+    }
+    @Override public void onBackPressed(){handleBack();}
+    @android.annotation.TargetApi(33)
+    private void registerBack(){
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);
+    }
+    void finishWork(){
+        busy=false;
+        if(returnRequested)homeScreen();
+    }
+    String scanTitle(ScanRecord entry){
+        return "Pindai "+android.text.format.DateFormat.format("dd MMM yyyy, HH:mm",entry.time);
+    }
+    boolean displayScans(String q){
+        int count=0;
+        for(ScanRecord item:scans){
+            String name=scanTitle(item);
+            if(!name.toLowerCase(Locale.ROOT).contains(q))continue;
+            if(count==0){
+                TextView heading=text("Riwayat pindai",21,ink);
+                heading.setTypeface(Typeface.DEFAULT_BOLD);recent.addView(heading,-1,dp(54));
+            }
+            if(count++>=3&&!filesOnly&&q.isEmpty()){
+                Button all=button("Lihat semua",false,()->tab(true));
+                all.setTextColor(teal);recent.addView(all,-1,dp(48));break;
+            }
+            LinearLayout row=line(recent);row.setPadding(0,dp(9),0,dp(9));
+            ImageView mark=icon(R.drawable.ic_scan,teal);
+            mark.setBackground(shape(0xffeaf2ff,12));row.addView(mark,dp(44),dp(50));
+            LinearLayout detail=column();detail.setPadding(dp(12),0,0,0);
+            TextView title=text(name,15,ink);title.setTypeface(Typeface.create("sans-serif-medium",0));
+            detail.addView(title,-1,-2);
+            detail.addView(text(item.pages.size()+" halaman  ·  Terakhir di halaman "+(item.index+1),12,secondary),-1,-2);
+            row.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
+            action(row,R.drawable.ic_more,"Opsi "+name,()->{
+                Panel menu=new Panel(this,name,R.drawable.ic_scan,teal,false);
+                menu.row("Lanjutkan edit",R.drawable.ic_pen,teal,()->resumeScan(item));
+                menu.row("Hapus dari riwayat",R.drawable.ic_delete,Panel.RED,()->
+                    new Panel(this,"Hapus hasil pindai?",R.drawable.ic_delete,Panel.RED,true)
+                        .confirm(name+" akan dihapus beserta semua halamannya. File yang sudah diekspor tetap tersimpan.","Hapus",()->{
+                            history.edit().remove(item.id).apply();
+                            forgetPages(item.pages);scans.remove(item);displayFiles();
+                        }));
+                menu.show();
             });
+            clickable(row,()->resumeScan(item),Color.TRANSPARENT,12);
+        }
+        return count>0;
     }
     void menuButton(LinearLayout bar,boolean editing){
         ImageView anchor=icon(R.drawable.ic_more,ink);
@@ -414,6 +506,13 @@ public class MainActivity extends Activity {
     }
     void recentFiles(){
         worker.execute(()->{
+            ArrayList<ScanRecord> records=new ArrayList<>();
+            File root=scanDir();
+            for(Map.Entry<String,?> entry:history.getAll().entrySet()){
+                ScanRecord item=ScanRecord.decode(entry.getKey(),(String)entry.getValue(),root);
+                if(item!=null)records.add(item);
+            }
+            records.sort((a,b)->Long.compare(b.time,a.time));
             File[] dirs=new File(getFilesDir(),"Dokumen").listFiles(File::isDirectory);
             ArrayList<File> docs=new ArrayList<>();
             if(dirs!=null)for(File dir:dirs){
@@ -423,7 +522,7 @@ public class MainActivity extends Activity {
             docs.sort((a,b)->Long.compare(b.lastModified(),a.lastModified()));
             runOnUiThread(()->{
                 if(isDestroyed())return;
-                savedDocs=docs;displayFiles();
+                scans=records;savedDocs=docs;displayFiles();
             });
         });
     }
@@ -431,17 +530,18 @@ public class MainActivity extends Activity {
         recent.removeAllViews();
         String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);
         ArrayList<File> docs=new ArrayList<>();
+        boolean anyScan=displayScans(q);
         for(File file:savedDocs){
             if((file.getName()+" "+file.getParentFile().getName()).toLowerCase(Locale.ROOT).contains(q))docs.add(file);
         }
         if(docs.isEmpty()){
-            if(!q.isEmpty()||filesOnly){
-                TextView empty=text(q.isEmpty()?"Belum ada PDF di folder scndoc":"Dokumen tidak ditemukan",15,secondary);
+            if(!anyScan&&(!q.isEmpty()||filesOnly)){
+                TextView empty=text(q.isEmpty()?"Belum ada dokumen":"Dokumen tidak ditemukan",15,secondary);
                 empty.setGravity(Gravity.CENTER);recent.addView(empty,-1,dp(90));
             }
             return;
         }
-        TextView heading=text(!q.isEmpty()?"Hasil pencarian":filesOnly?"Dokumen tersimpan":"Terbaru",21,ink);
+        TextView heading=text(!q.isEmpty()?"Hasil pencarian":filesOnly?"PDF tersimpan":"PDF terbaru",21,ink);
         heading.setTypeface(Typeface.DEFAULT_BOLD);recent.addView(heading,-1,dp(58));
         int limit=filesOnly||!q.isEmpty()?docs.size():Math.min(10,docs.size());
         for(File doc:docs.subList(0,limit)){
@@ -486,8 +586,9 @@ public class MainActivity extends Activity {
 
         menuButton(topHome,false);
         topEdit=line(root);
+        action(topEdit,R.drawable.ic_prev,"Kembali ke beranda",this::homeScreen);
         menuButton(topEdit,true);
-        pageInfo=text("",15,ink);pageInfo.setGravity(Gravity.CENTER);
+        pageInfo=text("",13,ink);pageInfo.setGravity(Gravity.CENTER);
         pageInfo.setTypeface(Typeface.create("sans-serif-medium",0));
         topEdit.addView(pageInfo,new LinearLayout.LayoutParams(0,dp(58),1));
         action(topEdit,R.drawable.ic_folder,"Simpan ke folder",this::folders);
@@ -530,13 +631,16 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
         paper=pref("paper",0);
+        history=getSharedPreferences("scan-history",MODE_PRIVATE);
         initLayout();
+        if(Build.VERSION.SDK_INT>=33)registerBack();
         if(state!=null){
             paper=state.getInt("paper");kb=state.getInt("kb");
-            for(String name:state.getStringArrayList("files")){
-                File f=new File(getCacheDir(),name);if(f.exists())pages.add(f);
+            String id=state.getString("activeScan");
+            if(id!=null){
+                ScanRecord saved=ScanRecord.decode(id,history.getString(id,null),scanDir());
+                if(saved!=null){resumeScan(saved);return;}
             }
-            index=Math.max(0,Math.min(state.getInt("index"),pages.size()-1));
         }
         show();
     }
@@ -579,9 +683,9 @@ public class MainActivity extends Activity {
                 try{
                     append(m.apply(),output);
                     runOnUiThread(()->{
-                        pages.set(index,output.get(0));show();
+                        File old=pages.set(index,output.get(0));show();forgetPages(Collections.singletonList(old));
                     });
-                }catch(Exception e){runOnUiThread(()->{busy=false;toast("Gagal menerapkan perubahan");});}
+                }catch(Exception e){runOnUiThread(()->{finishWork();toast("Gagal menerapkan perubahan");});}
             });
         }),52,1.4f);
         drawing=d;d.setOnDismissListener(v->drawing=null);d.setContentView(body);d.show();
@@ -592,7 +696,7 @@ public class MainActivity extends Activity {
         busy=true;status.setVisibility(View.VISIBLE);status.setText("Membaca teks…");
         TextRecognizer client=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         client.process(InputImage.fromBitmap(shown,0)).addOnCompleteListener(task->{
-            client.close();busy=false;label();
+            client.close();if(returnRequested){finishWork();return;}busy=false;label();
             if(isDestroyed()||isFinishing())return;
             if(!task.isSuccessful()||task.getResult().getText().trim().isEmpty()){toast("Teks belum terbaca");return;}
             Panel p=new Panel(this,"Hasil OCR",R.drawable.ic_ocr,0xff6544bb,false);
@@ -684,9 +788,7 @@ public class MainActivity extends Activity {
     }
     protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);out.putInt("paper",paper);out.putInt("kb",kb);
-        ArrayList<String> names=new ArrayList<>();
-        for(File f:pages)names.add(f.getName());
-        out.putStringArrayList("files",names);out.putInt("index",index);
+        out.putString("activeScan",activeId);
     }
     File current(){return pages.isEmpty()?null:pages.get(index);}
     private Dialog drawing;
@@ -720,13 +822,15 @@ public class MainActivity extends Activity {
         getPreferences(0).edit().putInt(f.getName()+key,n).apply();show();
     }
     void show(){
+        remember();
+        if(returnRequested){busy=false;homeScreen();return;}
         label();
         File f=current();
         if(f==null){shown=null;preview.setImageDrawable(null);return;}
         busy=true;
         worker.execute(()->{
             Bitmap b=render(f);
-            runOnUiThread(()->{shown=b;preview.setImageBitmap(b);busy=false;if(b==null)toast("Halaman tidak tersedia");});
+            runOnUiThread(()->{shown=b;preview.setImageBitmap(b);finishWork();if(b==null)toast("Halaman tidak tersedia");});
         });
     }
     Bitmap render(File f){
@@ -788,7 +892,7 @@ public class MainActivity extends Activity {
         Bitmap rotated=Bitmap.createBitmap(b,0,0,w,h,m,true);b.recycle();return rotated;
     }
     void append(Bitmap b,ArrayList<File> added)throws IOException{
-        File f=File.createTempFile("page",".jpg",getCacheDir());
+        File f=File.createTempFile("page",".jpg",scanDir());
         added.add(f);
         try(OutputStream out=new FileOutputStream(f)){
             if(!b.compress(Bitmap.CompressFormat.JPEG,95,out))throw new IOException();
@@ -895,12 +999,12 @@ public class MainActivity extends Activity {
                 message=(code==3||code==4)?export(data.getData(),code==3):"";
                 runOnUiThread(()->{
                     busy=false;
-                    if((code<3||code>=5)){index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!added.isEmpty())exportMenu();}
-                    else{label();toast(message);}
+                    if((code<3||code>=5)){index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();}
+                    else{finishWork();label();toast(message);}
                 });
             }catch(Exception e){
                 for(File file:added)file.delete();
-                runOnUiThread(()->{busy=false;label();toast((code<3||code>=5)?"Gagal membaca berkas. Periksa format dan sandi PDF.":"Gagal menyimpan. Periksa ruang penyimpanan.");});
+                runOnUiThread(()->{finishWork();label();toast((code<3||code>=5)?"Gagal membaca berkas. Periksa format dan sandi PDF.":"Gagal menyimpan. Periksa ruang penyimpanan.");});
             }finally{if(code==1)new File(getCacheDir(),"photo.jpg").delete();}
         });
     }

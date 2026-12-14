@@ -1,0 +1,3 @@
+• Tombol dan gestur Kembali dari editor membuka beranda.
+• Hasil pindai dan impor baru tersimpan otomatis di Riwayat pindai, termasuk urutan halaman, efek, dan posisi terakhir.
+• Ketuk dokumen untuk melanjutkan atau gunakan menu tiga titik untuk menghapusnya.
