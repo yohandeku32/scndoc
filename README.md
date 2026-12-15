@@ -16,8 +16,8 @@ A free document scanner and PDF toolbox for Android 9+. Scan a stack of pages, c
 
 ## Smart Scanner
 
-- **ID cards** — Open ⋮ → Pindai kartu on the home screen. Scan one or both sides, check orientation, then choose Susun A4. For imported images, open ⋮ → Susun kartu A4 in a one- or two-page document.
-- **Eraser** — Open ⋮ → Penghapus in the editor and brush over small marks on plain paper. The tool fills the selection using nearby colors. Use Undo to revert.
+- **ID cards** — Open Alat → Pindai kartu on the home screen. Scan one or both sides, check orientation, then choose Susun A4. For imported images, open ⋮ → Susun kartu A4 in a one- or two-page document.
+- **Eraser** — Tap Hapus in the editor toolbar and brush over small marks on plain paper. The tool fills the selection using nearby colors. Use Undo to revert.
 
 ## PDF Toolbox
 
@@ -27,6 +27,7 @@ Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a
 
 | Version | Highlights |
 | --- | --- |
+| 1.1.1 | Added a Tools tab and a scrollable editor toolbar with a dedicated eraser. |
 | 1.1 | Added A4 card layouts, a local eraser, and better edge detection around glare. |
 | 1.0.5 | Simplified scanning and PDF Toolbox menus. |
 | [1.0.4](https://github.com/yohandeku32/scndoc/releases/tag/v1.0.4-19) | Checks for leftover borders on the first scan and shows progress until the editor is ready. |

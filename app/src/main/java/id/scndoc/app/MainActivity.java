@@ -225,7 +225,7 @@ public class MainActivity extends Activity {
     void pick(int request){
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
             .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","image/jpeg","image/png"})
-            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),request);
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,request<ERASE_FILE),request);
     }
     void remove(){
         new Panel(this,"Hapus halaman?",R.drawable.ic_delete,Panel.RED,true)
@@ -590,11 +590,7 @@ public class MainActivity extends Activity {
             }
         }
         Menu menu=new Menu();
-        if(!editing)menu.row(R.drawable.ic_card,"Pindai kartu",()->scan(true));
-        else {
-            if(pages.size()<=2)menu.row(R.drawable.ic_card,"Susun kartu A4",()->new Cards(this).review());
-            menu.row(R.drawable.ic_eraser,"Penghapus",()->annotate(false,true));
-        }
+        if(editing&&pages.size()<=2)menu.row(R.drawable.ic_card,"Susun kartu A4",()->new Cards(this).review());
         if(editing)menu.row(R.drawable.ic_toolbox,"PDF Toolbox",pdfTools::menu);
         menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
         menu.divider();
@@ -631,11 +627,14 @@ public class MainActivity extends Activity {
         item.addView(icon(id,ink),dp(24),dp(28));
         TextView caption=text(name,12,ink);caption.setGravity(Gravity.CENTER);
         item.addView(caption,-1,dp(24));clickable(item,task,Color.TRANSPARENT,12);
-        bar.addView(item,new LinearLayout.LayoutParams(0,dp(68),1));
+        item.setMinimumWidth(dp(68));
+        caption.setSingleLine(true);
+        caption.setPadding(dp(6),0,dp(6),0);
+        bar.addView(item,new LinearLayout.LayoutParams(-2,dp(68),1));
     }
     EditText search;
     LinearLayout shortcuts;
-    ImageView startTab,filesTab;
+    ImageView startTab,filesTab,toolsTab;
     boolean filesOnly;
     ArrayList<File> savedDocs=new ArrayList<>();
     void tile(LinearLayout row,String title,int drawable,int color,Runnable task){
@@ -658,11 +657,7 @@ public class MainActivity extends Activity {
     void tab(boolean files){
         filesOnly=files;
         shortcuts.setVisibility(files?View.GONE:View.VISIBLE);
-        startTab.setBackground(shape(files?Color.TRANSPARENT:Color.WHITE,26));
-        filesTab.setBackground(shape(files?Color.WHITE:Color.TRANSPARENT,26));
-        startTab.setColorFilter(files?Color.WHITE:Color.BLACK);
-        filesTab.setColorFilter(files?Color.BLACK:Color.WHITE);
-        startTab.setSelected(!files);filesTab.setSelected(files);
+        selectTab(files?filesTab:startTab);
         search.clearFocus();search.setText("");
         getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(search.getWindowToken(),0);
         library.scrollTo(0,0);
@@ -714,6 +709,35 @@ public class MainActivity extends Activity {
             if(focus)library.post(()->library.smoothScrollTo(0,search.getTop()-dp(8)));
         });
     }
+    static final int ERASE_FILE=12, SIGN_FILE=13, OCR_FILE=14;
+
+    void selectTab(ImageView active){
+        for(ImageView item:new ImageView[]{startTab,filesTab,toolsTab}){
+            boolean selected=item==active;
+            if(selected&&!item.isSelected()&&item.isLaidOut()){
+                item.setScaleX(.88f);item.setScaleY(.88f);
+                item.animate().scaleX(1).scaleY(1).setDuration(160).start();
+            }
+            item.setBackground(shape(selected?Color.WHITE:Color.TRANSPARENT,24));
+            item.setColorFilter(selected?Color.BLACK:Color.WHITE);
+            item.setSelected(selected);
+        }
+    }
+
+    void openTools(){
+        search.clearFocus();
+        getSystemService(android.view.inputmethod.InputMethodManager.class)
+            .hideSoftInputFromWindow(search.getWindowToken(),0);
+        Panel p=new Panel(this,"Alat",R.drawable.ic_tools,teal,false);
+        p.row("Pindai kartu",R.drawable.ic_card,teal,()->scan(true));
+        p.row("PDF Toolbox",R.drawable.ic_toolbox,0xff5437a5,pdfTools::menu);
+        p.row("Penghapus",R.drawable.ic_eraser,Panel.GREEN,()->pick(ERASE_FILE));
+        p.row("Signature Studio",R.drawable.ic_pen,0xff5842a8,()->pick(SIGN_FILE));
+        p.row("Salin teks (OCR)",R.drawable.ic_ocr,teal,()->pick(OCR_FILE));
+        selectTab(toolsTab);
+        p.dialog.setOnDismissListener(v->selectTab(filesOnly?filesTab:startTab));
+        p.show();
+    }
     void navigation(){
         actions=line(root);actions.setPadding(dp(7),dp(8),dp(7),dp(10));
         LinearLayout pill=new LinearLayout(this);
@@ -721,6 +745,7 @@ public class MainActivity extends Activity {
         actions.addView(pill,-2,-2);
         startTab=action(pill,R.drawable.ic_grid,"Beranda",()->tab(false));
         filesTab=action(pill,R.drawable.ic_doc,"Dokumen tersimpan",()->tab(true));
+        toolsTab=action(pill,R.drawable.ic_tools,"Alat",this::openTools);
         actions.setGravity(Gravity.CENTER);
         tab(false);
     }
@@ -839,10 +864,17 @@ public class MainActivity extends Activity {
         nav.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
         redoButton=action(nav,R.drawable.ic_redo,"Ulangi",()->rewind(true));
         View rule=new View(this);rule.setBackgroundColor(0xffe9ecf0);editor.addView(rule,-1,dp(1));
-        LinearLayout tools=line(editor);
+        HorizontalScrollView strip=new HorizontalScrollView(this);
+        strip.setFillViewport(true);
+        strip.setHorizontalScrollBarEnabled(false);
+        strip.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        LinearLayout tools=new LinearLayout(this);
+        strip.addView(tools,-2,-2);
+        editor.addView(strip,-1,dp(68));
         tool(tools,R.drawable.ic_crop,"Potong",()->annotate(true));
         tool(tools,R.drawable.ic_rotate,"Putar",()->edit("rotation",90));
         tool(tools,R.drawable.ic_effects,"Efek",this::effects);
+        tool(tools,R.drawable.ic_eraser,"Hapus",()->annotate(false,true));
         tool(tools,R.drawable.ic_ocr,"Teks",this::ocr);
         tool(tools,R.drawable.ic_pen,"Paraf",signatures::menu);
         tool(tools,R.drawable.ic_add,"Tambah",this::addPage);
@@ -1085,8 +1117,8 @@ public class MainActivity extends Activity {
         if(key.equals("rotation"))n=(value(f,key)+n)%360;
         getPreferences(0).edit().putInt(f.getName()+key,n).apply();show();
     }
-    void show(){show(false);}
-    void show(boolean reviewCards){
+    void show(){show(0);}
+    void show(int request){
         remember();
         releaseUnused(pages.isEmpty());
         if(returnRequested){hideProcessing();busy=false;homeScreen();return;}
@@ -1096,7 +1128,20 @@ public class MainActivity extends Activity {
         busy=true;
         worker.execute(()->{
             Bitmap b=render(f);
-            runOnUiThread(()->{shown=b;preview.setImageBitmap(b);finishWork();if(b==null)toast("Halaman tidak tersedia");else if(reviewCards&&!isDestroyed())new Cards(this).review();});
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                shown=b;preview.setImageBitmap(b);
+                boolean cancelled=returnRequested;
+                finishWork();
+                if(cancelled||!f.equals(current()))return;
+                if(b==null){toast("Halaman tidak tersedia");return;}
+                switch(request){
+                    case Cards.REQUEST: new Cards(this).review();break;
+                    case ERASE_FILE: annotate(false,true);break;
+                    case SIGN_FILE: signatures.menu();break;
+                    case OCR_FILE: ocr();break;
+                }
+            });
         });
     }
     Bitmap render(File f){
@@ -1278,7 +1323,7 @@ public class MainActivity extends Activity {
             if(result!=RESULT_OK)hideProcessing();
             else processing("Merapikan tepi…");
         }
-        if(result!=RESULT_OK||code<1||code>Cards.REQUEST)return;
+        if(result!=RESULT_OK||code<1||code>OCR_FILE)return;
         busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?"Menambahkan halaman…":"Menyimpan…");
         worker.execute(()->{
             ArrayList<File> added=new ArrayList<>();
@@ -1309,7 +1354,7 @@ public class MainActivity extends Activity {
                 message=(code==3||code==4)?export(data.getData(),code==3):"";
                 runOnUiThread(()->{
                     busy=false;
-                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show(code==Cards.REQUEST);if(code==6&&!pages.isEmpty())exportMenu();if(code>=PdfTools.ORDER&&code<=PdfTools.MERGE&&!pages.isEmpty())pdfTools.afterPick(code);}
+                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show(code);if(code==6&&!pages.isEmpty())exportMenu();if(code>=PdfTools.ORDER&&code<=PdfTools.MERGE&&!pages.isEmpty())pdfTools.afterPick(code);}
                     else{finishWork();label();toast(message);}
                 });
             }catch(Exception e){
