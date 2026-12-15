@@ -224,12 +224,13 @@ public class MainActivity extends Activity {
     LinearLayout column(){
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;
     }
-    void camera(){
+    void camera(){camera(1);}
+    void camera(int request){
         try{
             new File(getCacheDir(),"photo.jpg").delete();
             startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
                 .putExtra(MediaStore.EXTRA_OUTPUT,Capture.URI)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),1);
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),request);
         }catch(Exception e){toast("Kamera tidak tersedia");}
     }
     void scannerUnavailable(){
@@ -817,7 +818,7 @@ public class MainActivity extends Activity {
         p.row("Pindai kartu",R.drawable.ic_card,teal,()->scan(true));
         p.row("PDF Toolbox",R.drawable.ic_toolbox,0xff5437a5,pdfTools::menu);
         p.row("Penghapus",R.drawable.ic_eraser,Panel.GREEN,()->pick(ERASE_FILE));
-        p.row("Signature Studio",R.drawable.ic_pen,0xff5842a8,()->pick(SIGN_FILE));
+        p.row("Paraf & Stempel",R.drawable.ic_pen,0xff5842a8,()->pick(SIGN_FILE));
         p.row("Salin teks (OCR)",R.drawable.ic_ocr,teal,()->pick(OCR_FILE));
         selectTab(toolsTab);
         p.dialog.setOnDismissListener(v->selectTab(filesOnly?filesTab:startTab));
@@ -972,7 +973,7 @@ public class MainActivity extends Activity {
         tool(tools,R.drawable.ic_effects,"Efek",this::effects);
         tool(tools,R.drawable.ic_eraser,"Hapus",()->annotate(false,true));
         tool(tools,R.drawable.ic_ocr,"Teks",this::ocr);
-        tool(tools,R.drawable.ic_pen,"Paraf",signatures::menu);
+        tool(tools,R.drawable.ic_pen,"Paraf & Stempel",signatures::menu);
         tool(tools,R.drawable.ic_add,"Tambah",this::addPage);
         navigation();
     }
@@ -1415,6 +1416,13 @@ public class MainActivity extends Activity {
             return "Tersimpan · "+((tmp.length()+1023)/1024)+" KB"+(target>0&&tmp.length()>target?" (melebihi target)":"");
         }finally{tmp.delete();}
     }
+    @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
+        super.onRequestPermissionsResult(code,names,results);
+        if(code==Signatures.PHOTO){
+            if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)camera(code);
+            else toast("Izin kamera diperlukan untuk memotret stempel");
+        }
+    }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
         if(UnlockActivity.handle(this,code,result)){
@@ -1427,7 +1435,7 @@ public class MainActivity extends Activity {
         }
         if(code==701){updates.permissionResult();return;}
         if(code==810){pdfTools.deliver(result,data);return;}
-        if(code==811){if(result==RESULT_OK)signatures.imported(data);return;}
+        if(signatures.result(code,result,data))return;
         if(code==SmartCamera.REQUEST||code==SmartCamera.REQUEST+1){
             boolean cards=code==SmartCamera.REQUEST+1;
             if(result==SmartCamera.FALLBACK){hideProcessing();legacyScan(cards);return;}

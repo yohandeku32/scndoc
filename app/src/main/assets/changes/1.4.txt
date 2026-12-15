@@ -1,0 +1,4 @@
+• Paraf & Stempel kini memiliki dua tab dengan koleksi terpisah.
+• Foto atau impor stempel, potong areanya, lalu simpan ke koleksi lokal atau ekspor PNG transparan.
+• Geser dengan satu jari, cubit dan putar dengan dua jari. Atur intensitas, opasitas, dan pilih Normal, Multiply, atau Grayscale.
+• Perubahan pada halaman bisa diurungkan dan diulangi selama sesi edit.

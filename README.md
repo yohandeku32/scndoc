@@ -24,6 +24,12 @@ Tap the quality label at the top left to set a long-edge limit before cropping. 
 - **Copy text** with on-device OCR. Draw a signature or import one from a photo, then resize, rotate, and position it.
 - **Export** a page as JPG or save a PDF at the original page size, A4, or F4. Choose JPG quality or set a target file size.
 
+## Signature & Stamp Studio
+
+Open **Paraf & Stempel** in the editor. The **Tanda tangan** tab keeps your existing signatures. In **Stempel**, take a photo or import an image you have permission to use. Crop closely around the ink on light paper, or start with a transparent PNG.
+
+Drag to place, pinch to resize, and twist to rotate. Adjust opacity and intensity or choose Normal, Multiply, or Grayscale. Save a named copy on the device or export the isolated ink as a transparent PNG. Multiply blends with the document when applied. These are visual marks and do not certify a PDF.
+
 ## Smart Scanner
 
 - **ID cards** — Open Alat → Pindai kartu on the home screen. Scan one or both sides, check orientation, then choose Susun A4. For imported images, open ⋮ → Susun kartu A4 in a one- or two-page document.
@@ -43,6 +49,7 @@ Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and P
 
 | Version | Highlights |
 | --- | --- |
+| 1.4 | Combined signature and stamp tools, named stamp collections and transparent PNG export. |
 | 1.3.2 | Import a gallery photo from the camera and review its corners before adding it. |
 | 1.3 | Theme preferences, haptics, page transitions, trash and optional app lock. |
 | 1.2.5 | Added a camera toolbar switch for manual cropping and a 3× corner magnifier. |

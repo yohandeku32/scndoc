@@ -121,7 +121,7 @@ final class Panel {
         Choice(String caption,String[] labels,int index){
             content.addView(box,-1,-2);
             TextView name=a.text(caption,14,a.ink);name.setTypeface(Typeface.create("sans-serif-medium",0));
-            name.setPadding(dp(4),dp(10),0,dp(7));box.addView(name,-1,-2);
+            name.setPadding(dp(4),dp(10),0,dp(7));if(!caption.isEmpty())box.addView(name,-1,-2);
             HorizontalScrollView rail=new HorizontalScrollView(a);rail.setHorizontalScrollBarEnabled(false);
             rail.setFillViewport(true);rail.addView(strip,-2,-2);box.addView(rail,-1,-2);
             for(int i=0;i<labels.length;i++){
