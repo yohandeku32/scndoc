@@ -1,0 +1,3 @@
+• Ketuk pilihan kualitas di kiri atas kamera untuk menampilkan atau menyembunyikan garis bantu. Pilihan tersimpan otomatis.
+• Garis bantu lebih stabil saat kamera diam dan tidak langsung berpindah jika satu frame salah terbaca.
+• Deteksi tepi dan pemotretan otomatis tetap bekerja saat garis disembunyikan.

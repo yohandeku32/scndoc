@@ -38,7 +38,8 @@ public final class SmartCamera extends ComponentActivity {
     int limit;
     volatile int quality;
     TextView qualityButton;
-    boolean choosing;
+    boolean choosing,showOutline;
+    static final String SHOW_OUTLINE="showOutline";
     SharedPreferences cameraPrefs;
     Markup crop;
     File raw;
@@ -67,6 +68,7 @@ public final class SmartCamera extends ComponentActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         limit=getIntent().getIntExtra("limit",0);
         cameraPrefs=getSharedPreferences(ScanQuality.PREFS,MODE_PRIVATE);
+        showOutline=cameraPrefs.getBoolean(SHOW_OUTLINE,true);
         quality=ScanQuality.index(cameraPrefs.getInt(ScanQuality.KEY,-1),getIntent().getIntExtra("previous",2));
         auto=getPreferences(0).getBoolean("auto",true);
         if(saved!=null){
@@ -139,8 +141,8 @@ public final class SmartCamera extends ComponentActivity {
         }catch(Exception e){fallback();}
     }
     void updateQuality(){
-        qualityButton.setText(ScanQuality.LABELS[quality]);
-        qualityButton.setContentDescription("Kualitas kamera, "+ScanQuality.LABELS[quality]+
+        qualityButton.setText(ScanQuality.LABELS[quality]+" ▾");
+        qualityButton.setContentDescription("Pengaturan kamera dan garis bantu, "+ScanQuality.LABELS[quality]+
             ", hingga "+ScanQuality.EDGES[quality]+" piksel");
     }
     void chooseQuality(){
@@ -152,7 +154,7 @@ public final class SmartCamera extends ComponentActivity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(12),dp(10),dp(12),dp(12));
         list.setBackground(shape(0xff1c2023,26));
-        TextView heading=label("Kualitas kamera",17);
+        TextView heading=label("Pengaturan kamera",17);
         list.addView(heading,-1,dp(48));
         for(int i=0;i<ScanQuality.EDGES.length;i++){
             int id=i;
@@ -176,7 +178,32 @@ public final class SmartCamera extends ComponentActivity {
             });
             list.addView(row,-1,dp(54));
         }
-        sheet.setContentView(list);
+        View rule=new View(this);
+        rule.setBackgroundColor(0xff383e42);
+        LinearLayout.LayoutParams divider=new LinearLayout.LayoutParams(-1,dp(1));
+        divider.setMargins(dp(14),dp(8),dp(14),dp(4));
+        list.addView(rule,divider);
+        Switch toggle=new Switch(this);
+        toggle.setText("Garis bantu");
+        toggle.setTextSize(16);toggle.setTextColor(Color.WHITE);
+        toggle.setPadding(dp(18),0,dp(14),0);
+        toggle.setChecked(showOutline);
+        int[][] states={{android.R.attr.state_checked},{}};
+        toggle.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{0xff8bf2ce,0xffced3d4}));
+        toggle.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff377762,0xff545b60}));
+        toggle.setOnCheckedChangeListener((view,checked)->{
+            showOutline=checked;
+            cameraPrefs.edit().putBoolean(SHOW_OUTLINE,checked).apply();
+            outline.invalidate();
+        });
+        list.addView(toggle,-1,dp(56));
+        TextView close=label("Selesai",15);
+        close.setTextColor(0xff8bf2ce);
+        close.setOnClickListener(v->sheet.dismiss());
+        list.addView(close,-1,dp(48));
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(list,-1,-2);
+        sheet.setContentView(scroll);
         sheet.setCanceledOnTouchOutside(true);
         sheet.setOnDismissListener(dialog->{
             choosing=false;guide.reset();tracker.reset();holdUntil=SystemClock.elapsedRealtime()+500;
@@ -245,6 +272,7 @@ public final class SmartCamera extends ComponentActivity {
         Outline(){super(SmartCamera.this);pen.setStrokeWidth(dp(2));pen.setStrokeJoin(Paint.Join.ROUND);}
         @Override protected void onDraw(Canvas c){
             if(points==null)return;
+            if(showOutline){
             Path p=new Path();
             for(int i=0;i<8;i+=2){
                 float x=points[i]*getWidth(),y=points[i+1]*getHeight();
@@ -252,6 +280,7 @@ public final class SmartCamera extends ComponentActivity {
             }
             p.close();pen.setStyle(Paint.Style.FILL);pen.setColor(0x146efac4);c.drawPath(p,pen);
             pen.setStyle(Paint.Style.STROKE);pen.setColor(guide.progress>0?0xff80ffcf:Color.WHITE);c.drawPath(p,pen);
+            }
             if(auto&&guide.progress>0){
                 float x=getWidth()/2f,r=dp(22),y=getHeight()/2f;
                 c.drawArc(x-r,y-r,x+r,y+r,-90,360*guide.progress,false,pen);
