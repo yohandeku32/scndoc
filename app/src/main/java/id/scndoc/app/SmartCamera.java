@@ -38,6 +38,7 @@ public final class SmartCamera extends ComponentActivity {
     int limit;
     volatile int quality;
     TextView qualityButton;
+    Switch toggle;
     boolean choosing,showOutline;
     static final String SHOW_OUTLINE="showOutline";
     SharedPreferences cameraPrefs;
@@ -81,7 +82,28 @@ public final class SmartCamera extends ComponentActivity {
         qualityButton=button(top,"",this::chooseQuality);
         qualityButton.setBackground(shape(0xff292d30,26));
         updateQuality();
-        title=button(top,limit>0?"Kartu":"Dokumen",()->{});title.setClickable(false);
+        toggle=new Switch(this);
+        toggle.setText("Garis bantu");
+        toggle.setTextSize(14);toggle.setTextColor(Color.WHITE);
+        toggle.setSwitchPadding(dp(6));
+        toggle.setGravity(Gravity.CENTER_VERTICAL);
+        toggle.setMaxLines(2);
+        toggle.setAutoSizeTextTypeUniformWithConfiguration(11,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        toggle.setChecked(showOutline);
+        int[][] states={{android.R.attr.state_checked},{}};
+        toggle.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{0xff8bf2ce,0xffced3d4}));
+        toggle.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff377762,0xff545b60}));
+        toggle.setOnCheckedChangeListener((view,checked)->{
+            showOutline=checked;
+            guide.reset();holdUntil=SystemClock.elapsedRealtime()+400;
+            cameraPrefs.edit().putBoolean(SHOW_OUTLINE,checked).apply();
+            outline.invalidate();
+        });
+        FrameLayout center=new FrameLayout(this);
+        top.addView(center,new LinearLayout.LayoutParams(0,dp(52),1.65f));
+        center.addView(toggle,new FrameLayout.LayoutParams(-2,-1,Gravity.CENTER));
+        title=label("Potong",15);
+        title.setVisibility(View.GONE);center.addView(title,-1,-1);
         light=button(top,"Lampu",this::toggleLight);
         stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         preview=new PreviewView(this);
@@ -142,7 +164,7 @@ public final class SmartCamera extends ComponentActivity {
     }
     void updateQuality(){
         qualityButton.setText(ScanQuality.LABELS[quality]+" ▾");
-        qualityButton.setContentDescription("Pengaturan kamera dan garis bantu, "+ScanQuality.LABELS[quality]+
+        qualityButton.setContentDescription("Kualitas kamera, "+ScanQuality.LABELS[quality]+
             ", hingga "+ScanQuality.EDGES[quality]+" piksel");
     }
     void chooseQuality(){
@@ -154,7 +176,7 @@ public final class SmartCamera extends ComponentActivity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(12),dp(10),dp(12),dp(12));
         list.setBackground(shape(0xff1c2023,26));
-        TextView heading=label("Pengaturan kamera",17);
+        TextView heading=label("Kualitas kamera",17);
         list.addView(heading,-1,dp(48));
         for(int i=0;i<ScanQuality.EDGES.length;i++){
             int id=i;
@@ -178,25 +200,6 @@ public final class SmartCamera extends ComponentActivity {
             });
             list.addView(row,-1,dp(54));
         }
-        View rule=new View(this);
-        rule.setBackgroundColor(0xff383e42);
-        LinearLayout.LayoutParams divider=new LinearLayout.LayoutParams(-1,dp(1));
-        divider.setMargins(dp(14),dp(8),dp(14),dp(4));
-        list.addView(rule,divider);
-        Switch toggle=new Switch(this);
-        toggle.setText("Garis bantu");
-        toggle.setTextSize(16);toggle.setTextColor(Color.WHITE);
-        toggle.setPadding(dp(18),0,dp(14),0);
-        toggle.setChecked(showOutline);
-        int[][] states={{android.R.attr.state_checked},{}};
-        toggle.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{0xff8bf2ce,0xffced3d4}));
-        toggle.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff377762,0xff545b60}));
-        toggle.setOnCheckedChangeListener((view,checked)->{
-            showOutline=checked;
-            cameraPrefs.edit().putBoolean(SHOW_OUTLINE,checked).apply();
-            outline.invalidate();
-        });
-        list.addView(toggle,-1,dp(56));
         TextView close=label("Selesai",15);
         close.setTextColor(0xff8bf2ce);
         close.setOnClickListener(v->sheet.dismiss());
@@ -224,7 +227,7 @@ public final class SmartCamera extends ComponentActivity {
         mode.setTextColor(auto?0xff8bf2ce:Color.WHITE);
         done.setText(pages.isEmpty()?"Selesai":"Selesai ("+pages.size()+")");
         done.setEnabled(!pages.isEmpty());done.setAlpha(pages.isEmpty()?.38f:1);
-        title.setText(limit==0?"Dokumen":limit==1||!pages.isEmpty()?"Belakang":"Depan");
+
     }
 
     void analyze(ImageProxy frame){
@@ -261,7 +264,8 @@ public final class SmartCamera extends ComponentActivity {
                 outline.points=tracker.update(corners,now);
                 String message=guide.update(tracker.observation,brightness,detail,now);
                 outline.invalidate();
-                hint.setText(auto?message:FocusGuide.HOLD.equals(message)?"Siap":message);
+                String side=limit==0?"":limit==1||!pages.isEmpty()?"Belakang · ":"Depan · ";
+                hint.setText(side+(auto?message:FocusGuide.HOLD.equals(message)?"Siap":message));
                 if(auto&&guide.progress>=1)capture();
             });
         }finally{frame.close();}
@@ -290,7 +294,7 @@ public final class SmartCamera extends ComponentActivity {
 
     void capture(){
         if(!started||working||review||choosing||!foreground)return;
-        working=true;guide.reset();hint.setText("Memotret…");
+        working=true;toggle.setEnabled(false);guide.reset();hint.setText("Memotret…");
         shutter.setAlpha(.4f);
         try{
             raw=File.createTempFile("capture-",".jpg",getCacheDir());
@@ -307,7 +311,7 @@ public final class SmartCamera extends ComponentActivity {
     }
     void retry(){
         if(raw!=null)raw.delete();
-        working=false;shutter.setAlpha(1);holdUntil=SystemClock.elapsedRealtime()+1800;
+        working=false;toggle.setEnabled(true);shutter.setAlpha(1);holdUntil=SystemClock.elapsedRealtime()+1800;
         hint.setText("Gagal memotret. Coba lagi.");
     }
     void decode(File file){
@@ -334,7 +338,9 @@ public final class SmartCamera extends ComponentActivity {
                 qualityButton.setVisibility(View.INVISIBLE);
                 light.setVisibility(View.INVISIBLE);
                 outline.setVisibility(View.GONE);
-                crop=new Markup(this,b,true);crop.corners=q;
+                toggle.setVisibility(View.GONE);title.setVisibility(View.VISIBLE);
+                crop=new Markup(this,b,true);
+                if(showOutline)crop.corners=q;
                 stage.addView(crop,stage.indexOfChild(hint),new FrameLayout.LayoutParams(-1,-1));
                 // Keep the crop handles unobstructed.
                 hint.setVisibility(View.GONE);
@@ -360,7 +366,7 @@ public final class SmartCamera extends ComponentActivity {
         worker.execute(()->{
             File out=null;
             try{
-                Bitmap bitmap=Markup.rectify(b,q);
+                Bitmap bitmap=Markup.rectify(b,q,showOutline);
                 try{
                     out=File.createTempFile("smart-",".png",getCacheDir());
                     try(FileOutputStream stream=new FileOutputStream(out)){
@@ -383,6 +389,7 @@ public final class SmartCamera extends ComponentActivity {
         if(!review||working)return;
         stage.removeView(crop);crop=null;
         root.removeViews(root.indexOfChild(controls)+1,2);
+        toggle.setEnabled(true);toggle.setVisibility(View.VISIBLE);title.setVisibility(View.GONE);
         qualityButton.setVisibility(View.VISIBLE);
         controls.setVisibility(View.VISIBLE);hint.setVisibility(View.VISIBLE);
         hint.setText("Arahkan ke halaman berikutnya");

@@ -12,6 +12,9 @@ class Markup extends View {
     Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
     float density;
     int handle=-1;
+    private final Paint lensPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final Path lensClip=new Path();
+    private final RectF lensImage=new RectF();
     Markup(Context c,Bitmap b,boolean crop){
         super(c);this.page=b;this.crop=crop;
         density=getResources().getDisplayMetrics().density;
@@ -40,20 +43,53 @@ class Markup extends View {
         float w=page.getWidth()*scale,h=page.getHeight()*scale;
         frame.set((getWidth()-w)/2,(getHeight()-h)/2,(getWidth()+w)/2,(getHeight()+h)/2);
         c.drawBitmap(page,null,frame,new Paint(Paint.FILTER_BITMAP_FLAG));
+        int original=c.save();
         c.translate(frame.left,frame.top);
-        if(!crop){c.scale(w,w);c.drawPath(strokes,pen);return;}
+        if(!crop){c.scale(w,w);c.drawPath(strokes,pen);c.restoreToCount(original);return;}
         Paint p=new Paint(1);p.setColor(0xff00aa86);p.setStrokeWidth(2*density);
         for(int i=0;i<8;i+=2){
             int j=(i+2)%8;
             c.drawLine(corners[i]*w,corners[i+1]*h,corners[j]*w,corners[j+1]*h,p);
             c.drawCircle(corners[i]*w,corners[i+1]*h,9*density,p);
         }
+        c.restoreToCount(original);
+        if(handle>=0)drawLens(c);
+    }
+
+    private void drawLens(Canvas c){
+        float r=Math.min(61*density,Math.min(getWidth(),getHeight())*.21f);
+        float cx=CropLens.center(getWidth(),r,12*density,corners[handle]);
+        float cy=r+12*density;
+        float w=frame.width()*CropLens.ZOOM,h=frame.height()*CropLens.ZOOM;
+        float left=CropLens.origin(cx,corners[handle],frame.width());
+        float top=CropLens.origin(cy,corners[handle+1],frame.height());
+        lensImage.set(left,top,left+w,top+h);
+        int save=c.save();
+        lensClip.rewind();lensClip.addCircle(cx,cy,r,Path.Direction.CW);
+        c.clipPath(lensClip);c.drawColor(0xff18242b);
+        lensPaint.setStyle(Paint.Style.FILL);lensPaint.setColor(Color.WHITE);
+        c.drawBitmap(page,null,lensImage,lensPaint);
+        lensPaint.setStyle(Paint.Style.STROKE);
+        for(int i=0;i<2;i++){
+            lensPaint.setColor(i==0?0xab0a2630:0xff67ffce);
+            lensPaint.setStrokeWidth((i==0?3.2f:1.4f)*density);
+            for(int j:new int[]{(handle+6)%8,(handle+2)%8}){
+                float dx=left+corners[j]*w-cx,dy=top+corners[j+1]*h-cy;
+                float len=Math.max(1,(float)Math.hypot(dx,dy));
+                c.drawLine(cx+dx*5*density/len,cy+dy*5*density/len,cx+dx,cy+dy,lensPaint);
+            }
+            c.drawCircle(cx,cy,4*density,lensPaint);
+        }
+        c.restoreToCount(save);
+        lensPaint.setStrokeWidth(2*density);lensPaint.setColor(Color.WHITE);
+        c.drawCircle(cx,cy,r,lensPaint);
     }
     public boolean onTouchEvent(MotionEvent e){
-        if(frame.isEmpty())return false;
+        if(!isEnabled()||frame.isEmpty())return false;
         float x=Math.max(0,Math.min(1,(e.getX()-frame.left)/frame.width()));
         float y=Math.max(0,Math.min(1,(e.getY()-frame.top)/frame.height()));
         if(crop){
+            if(e.getActionMasked()==MotionEvent.ACTION_CANCEL){handle=-1;invalidate();return true;}
             if(e.getAction()==0){
                 double best=Double.MAX_VALUE;
                 for(int i=0;i<8;i+=2){
@@ -62,6 +98,7 @@ class Markup extends View {
                 }
             }
             if(handle>=0){corners[handle]=x;corners[handle+1]=y;}
+            if(e.getActionMasked()==MotionEvent.ACTION_UP)handle=-1;
         }else{
             y*=frame.height()/frame.width();
             if(e.getAction()==0)strokes.moveTo(x,y);else strokes.lineTo(x,y);
@@ -76,8 +113,14 @@ class Markup extends View {
         }
         return rectify(page,corners.clone());
     }
-    static Bitmap rectify(Bitmap page,float[] corners){
+    static Bitmap rectify(Bitmap page,float[] corners){return rectify(page,corners,true);}
+    static Bitmap rectify(Bitmap page,float[] corners,boolean refine){
         int w=page.getWidth(),h=page.getHeight();
+        if(!refine){
+            float[] points=corners.clone();
+            for(int i=0;i<8;i++)points[i]*=i%2==0?w:h;
+            return renderCrop(page,points,0,0,0,0);
+        }
         float scale=Math.min(1f,1200f/Math.max(w,h));
         int sw=Math.max(1,Math.round(w*scale)),sh=Math.max(1,Math.round(h*scale));
         Bitmap sample=Bitmap.createScaledBitmap(page,sw,sh,true);
@@ -104,10 +147,16 @@ class Markup extends View {
         int[] trim=EdgeFit.border(pixels,pw,ph);
         int left=Math.round(trim[0]*(float)a/pw),top=Math.round(trim[1]*(float)b/ph);
         int right=Math.round(trim[2]*(float)a/pw),bottom=Math.round(trim[3]*(float)b/ph);
-        a-=left+right;
-        b-=top+bottom;
+        return renderCrop(page,src,left,top,right,bottom);
+    }
+    private static Bitmap renderCrop(Bitmap page,float[] src,int left,int top,int right,int bottom){
+        int a=Math.max(distance(src,0,2),distance(src,4,6))-left-right;
+        int b=Math.max(distance(src,2,4),distance(src,6,0))-top-bottom;
         Bitmap corrected=CameraEngine.crop(page,src,a,b,left,top,right,bottom);
         if(corrected!=null)return corrected;
+        Matrix m=new Matrix();
+        int width=a+left+right,height=b+top+bottom;
+        if(!m.setPolyToPoly(src,0,new float[]{0,0,width,0,width,height,0,height},0,4))throw new IllegalArgumentException();
         m.postTranslate(-left,-top);
         Bitmap out=Bitmap.createBitmap(a,b,Bitmap.Config.ARGB_8888);
         out.eraseColor(Color.WHITE);new Canvas(out).drawBitmap(page,m,new Paint(Paint.FILTER_BITMAP_FLAG));return out;

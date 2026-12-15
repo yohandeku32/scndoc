@@ -10,6 +10,8 @@ A free document scanner and PDF toolbox for Android 9+. Scan a stack of pages, c
 
 Tap **Pindai** and allow camera access. The outline follows the document. Hold still for about a second or use the shutter at any time. Tap **Otomatis** to switch to manual capture. Review the corners and any focus warning, then tap **+ Halaman** for another page or **Selesai** to edit. Blank and low-contrast pages may need manual capture.
 
+Use **Garis bantu** at the top of the camera to switch between detected corners and a full-frame manual crop. Drag a corner to see a 3× magnified view on the opposite side. The shutter mode is independent.
+
 Tap the quality label at the top left to set a long-edge limit before cropping. Low, SD, HD and Ultra HD cap the image at 960, 1600, 3000 and 3840 px respectively. Smaller captures are never upscaled. Import resolution is independent.
 
 [OpenCV](https://opencv.org/) analyzes grayscale previews on the device. Perspective correction uses the color image at the configured resolution, with no automatic whitening. Working pages are stored as PNG.
@@ -35,6 +37,7 @@ Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a
 
 | Version | Highlights |
 | --- | --- |
+| 1.2.5 | Added a camera toolbar switch for manual cropping and a 3× corner magnifier. |
 | 1.2.2 | Added four camera quality presets and separate import resolution settings. |
 | 1.2.1 | OpenCV contour detection and perspective correction in Smart Camera and the crop editor. |
 | 1.2 | Added a CameraX viewfinder, live edge guidance, automatic capture and a blur warning. |

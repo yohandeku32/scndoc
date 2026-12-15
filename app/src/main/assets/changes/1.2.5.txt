@@ -1,0 +1,3 @@
+• Sakelar Garis bantu ada di tengah bar atas kamera.
+• Matikan garis bantu untuk mengatur empat sudut dari foto utuh tanpa pemotongan tepi tambahan.
+• Geser sudut crop untuk melihat pratinjau 3× di sisi seberang jari, di kamera maupun editor.
