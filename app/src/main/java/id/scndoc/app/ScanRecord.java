@@ -28,7 +28,7 @@ final class ScanRecord {
         ArrayList<File> pages=new ArrayList<>();
         for(int i=2;i<fields.length;i++){
             String name=fields[i];
-            if(!name.startsWith("page")||!name.endsWith(".jpg")||name.contains("/")||name.contains("\\"))return null;
+            if(!name.startsWith("page")||!(name.endsWith(".jpg")||name.endsWith(".png"))||name.contains("/")||name.contains("\\"))return null;
             pages.add(new File(root,name));
         }
         try{

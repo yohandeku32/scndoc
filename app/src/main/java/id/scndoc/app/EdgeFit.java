@@ -2,7 +2,7 @@ package id.scndoc.app;
 
 // Search only a narrow strip inside the user's selection.
 final class EdgeFit {
-    private static final int N = 41;
+    private static final int N = 61;
 
     static float[] refine(int[] pixels, int w, int h, float[] corners) {
         float[] q = corners.clone();
@@ -23,10 +23,11 @@ final class EdgeFit {
             for (int k=0; k<N; k++) {
                 double t=.1+.8*k/(N-1);
                 double x=q[a]+dx*t, y=q[a+1]+dy*t;
-                int outside=gray(pixels,w,h,x-nx*1.5,y-ny*1.5);
-                offsets[k]=-1;
+                int pad=Math.max(2,limit/3);
+                int outside=gray(pixels,w,h,x-nx*(pad+.5),y-ny*(pad+.5));
+                offsets[k]=Integer.MIN_VALUE;
                 // A dark band must start at the boundary. Ignore isolated ink.
-                for (int j=0; j<=limit; j++) {
+                for (int j=1-pad; j<=limit; j++) {
                     int inside=gray(pixels,w,h,x+nx*(j+.5),y+ny*(j+.5));
                     if (inside>=145 && inside-outside>=32 &&
                         gray(pixels,w,h,x+nx*(j+2.5),y+ny*(j+2.5))>=outside+28) {
@@ -59,20 +60,32 @@ final class EdgeFit {
         int best=0;
         double error=Double.MAX_VALUE;
         for (int i=0; i<N; i++) for (int j=i+N/2; j<N; j++) {
-            if (d[i]<0 || d[j]<0) continue;
+            if (d[i]==Integer.MIN_VALUE || d[j]==Integer.MIN_VALUE) continue;
             double slope=(double)(d[j]-d[i])/(j-i);
             int count=0;
             double sum=0;
             for (int k=0; k<N; k++) {
-                double delta=Math.abs(d[k]-d[i]-slope*(k-i));
-                if (d[k]>=0 && delta<=1.6) { count++; sum+=delta; }
+                double delta=Math.abs((double)d[k]-d[i]-slope*(k-i));
+                if (d[k]!=Integer.MIN_VALUE && delta<=1.6) { count++; sum+=delta; }
             }
-            if (count<25 || count<best || (count==best && sum>=error)) continue;
+            if (count<N*3/5 || count<best || (count==best && sum>=error)) continue;
             best=count;
             error=sum;
-            double start=d[i]-slope*(i+.125*(N-1));
-            result[0]=Math.max(0,Math.min(limit+2,start+1.5));
-            result[1]=Math.max(0,Math.min(limit+2,start+1.25*(N-1)*slope+1.5));
+            // Refit all supporting samples to reduce endpoint jitter.
+            double sx=0, sy=0, xx=0, xy=0;
+            for(int k=0;k<N;k++){
+                if(Math.abs((double)d[k]-d[i]-slope*(k-i))>1.6)continue;
+                double t=.1+.8*k/(N-1);
+                sx+=t; sy+=d[k]; xx+=t*t; xy+=t*d[k];
+            }
+            double rise=(count*xy-sx*sy)/(count*xx-sx*sx);
+            double start=(sy-rise*sx)/count+1.5;
+            // If the selection crosses the paper edge, keep its fitted slope
+            // while translating the whole line inside the selection.
+            if(Math.max(start,start+rise)<=0){ result[0]=result[1]=0; continue; }
+            start-=Math.min(0,Math.min(start,start+rise));
+            result[0]=Math.min(limit+2,start);
+            result[1]=Math.min(limit+2,start+rise);
         }
         return result;
     }

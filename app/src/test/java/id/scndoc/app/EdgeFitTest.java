@@ -31,4 +31,20 @@ public class EdgeFitTest {
         for(int y=0;y<8;y++) Arrays.fill(p,400*y,400*y+100,0xff222222);
         assertArrayEquals(full,EdgeFit.refine(p,400,500,full),.00001f);
     }
+
+    @Test public void crossingEdgeKeepsSlope() {
+        int[] p=new int[600*600];
+        for(int y=0;y<600;y++)for(int x=0;x<600;x++)
+            p[y*600+x]=y<56+.02*x ? 0xff333333 : 0xffeeeeee;
+        float[] q=EdgeFit.refine(p,600,600,new float[]{.1f,.1f,.9f,.1f,.9f,.9f,.1f,.9f});
+        assertEquals(9.6,(q[3]-q[1])*600,1);
+        assertTrue(q[1]>=.1f && q[3]*600>67);
+    }
+
+    @Test public void historyAcceptsOldAndNewPages() {
+        java.io.File root=new java.io.File("scans");
+        ScanRecord r=new ScanRecord("test",1L,0,Arrays.asList(
+            new java.io.File(root,"page123.jpg"),new java.io.File(root,"page456.png")));
+        assertEquals(r.pages,ScanRecord.decode("test",r.encode(),root).pages);
+    }
 }

@@ -77,7 +77,7 @@ class Markup extends View {
         }
         invalidate();return true;
     }
-    Bitmap apply(){
+    Bitmap apply(Bitmap page){
         int w=page.getWidth(),h=page.getHeight();
         if(!crop){
             Bitmap out=page.copy(Bitmap.Config.ARGB_8888,true);
@@ -99,6 +99,6 @@ class Markup extends View {
         out.eraseColor(Color.WHITE);new Canvas(out).drawBitmap(page,m,new Paint(Paint.FILTER_BITMAP_FLAG));return out;
     }
     int distance(float[] q,int i,int j){
-        return Math.max(1,(int)Math.hypot(q[i]-q[j],q[i+1]-q[j+1]));
+        return Math.max(1,(int)Math.round(Math.hypot(q[i]-q[j],q[i+1]-q[j+1])));
     }
 }

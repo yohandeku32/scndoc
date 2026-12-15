@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
     void scan(){
         GmsDocumentScannerOptions options=new GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(true).setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
-            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL).build();
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE).build();
         busy=true;status.setVisibility(View.VISIBLE);status.setText("Menyiapkan pemindai…");
         GmsDocumentScanning.getClient(options).getStartScanIntent(this)
           .addOnSuccessListener(this,sender->{
@@ -210,7 +210,7 @@ public class MainActivity extends Activity {
     int strength(File f){return pref(f.getName()+"strength",100);}
     void settings(){
         Panel p=new Panel(this,"Pengaturan",R.drawable.ic_effects,teal,false);
-        Panel.Choice resolution=p.choose("Resolusi halaman baru",new String[]{"1600 px","2200 px","3000 px"},pref("resolution",1));
+        Panel.Choice resolution=p.choose("Resolusi halaman baru",new String[]{"1600 px","2200 px","3000 px"},pref("resolution",2));
         p.note("Batas sisi terpanjang saat memindai atau mengimpor.");
         Panel.Choice effect=p.choose("Efek awal",filters,pref("defaultFilter",0));
         TextView level=text("",14,ink);
@@ -877,11 +877,25 @@ public class MainActivity extends Activity {
         cell(bar,button("Terapkan",true,()->{
             if(crop&&!Paper.valid(m.corners)){toast("Periksa posisi sudut");return;}
             if(!crop&&m.strokes.isEmpty()){toast("Tulis tanda tangan dulu");return;}
+            File sourcePage=current();
             d.dismiss();busy=true;
             worker.execute(()->{
                 ArrayList<File> output=new ArrayList<>();
                 try{
-                    append(m.apply(),output);
+                    // Apply geometry to unfiltered pixels. Rotation is already rendered.
+                    boolean adjusted=crop && (value(sourcePage,"filter")!=0 ||
+                        value(sourcePage,"light")!=0 || value(sourcePage,"contrast")!=0);
+                    Bitmap raw=adjusted?render(sourcePage,0,0,true,0):m.page;
+                    if(raw==null)throw new IOException();
+                    try { append(m.apply(raw),output); }
+                    finally { if(raw!=m.page)raw.recycle(); }
+                    if(crop){
+                        android.content.SharedPreferences.Editor e=getPreferences(0).edit();
+                        for(String key:adjustments)if(!key.equals("rotation"))
+                            e.putInt(output.get(0).getName()+key,key.equals("strength")?
+                                strength(sourcePage):value(sourcePage,key));
+                        e.apply();
+                    }
                     runOnUiThread(()->{
                         checkpoint();pages.set(index,output.get(0));show();
                     });
@@ -1105,10 +1119,10 @@ public class MainActivity extends Activity {
         Bitmap rotated=Bitmap.createBitmap(b,0,0,w,h,m,true);b.recycle();return rotated;
     }
     void append(Bitmap b,ArrayList<File> added)throws IOException{
-        File f=File.createTempFile("page",".jpg",scanDir());
+        File f=File.createTempFile("page",".png",scanDir());
         added.add(f);
         try(OutputStream out=new FileOutputStream(f)){
-            if(!b.compress(Bitmap.CompressFormat.JPEG,95,out))throw new IOException();
+            if(!b.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();
         }finally{b.recycle();}
     }
     void read(Uri uri,ArrayList<File> added)throws IOException{
@@ -1116,7 +1130,7 @@ public class MainActivity extends Activity {
             try(PdfRenderer pdf=new PdfRenderer(getContentResolver().openFileDescriptor(uri,"r"))){
                 for(int i=0;i<pdf.getPageCount();i++){
                     try(PdfRenderer.Page p=pdf.openPage(i)){
-                        double scale=(double)EDGES[pref("resolution",1)]/Math.max(p.getWidth(),p.getHeight());
+                        double scale=(double)EDGES[pref("resolution",2)]/Math.max(p.getWidth(),p.getHeight());
                         Bitmap b=Bitmap.createBitmap(Math.max(1,(int)(p.getWidth()*scale)),Math.max(1,(int)(p.getHeight()*scale)),Bitmap.Config.ARGB_8888);
                         b.eraseColor(Color.WHITE);
                         p.render(b,null,null,PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
@@ -1128,7 +1142,7 @@ public class MainActivity extends Activity {
             Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int w=info.getSize().getWidth(),h=info.getSize().getHeight();
-                double scale=Math.min(1,(double)EDGES[pref("resolution",1)]/Math.max(w,h));
+                double scale=Math.min(1,(double)EDGES[pref("resolution",2)]/Math.max(w,h));
                 decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));
             });
             append(b,added);

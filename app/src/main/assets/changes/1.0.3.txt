@@ -1,0 +1,3 @@
+• Crop lebih lurus saat garis pilihan melintasi tepi kertas.
+• Halaman kerja disimpan tanpa kompresi JPEG berulang. Resolusi awal hingga 3000 px jika belum diatur.
+• Efek, kecerahan, dan kontras tetap bisa diubah setelah crop.
