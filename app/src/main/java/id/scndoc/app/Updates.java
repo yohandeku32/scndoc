@@ -70,7 +70,7 @@ final class Updates {
         void controls(String left,String right,Runnable task){
             actions.removeAllViews();
             Button later=host.button(left,false,dialog::dismiss);
-            host.clickable(later,dialog::dismiss,0xffedf0f6,26);
+            host.clickable(later,dialog::dismiss,host.soft,26);
             actions.addView(later,new LinearLayout.LayoutParams(0,dp(50),1));
             if(right!=null){
                 actions.addView(new Space(host),dp(10),1);
@@ -83,13 +83,13 @@ final class Updates {
             size=length;start=action;
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             dialog.setOnDismissListener(d->cancelled.set(true));
-            body.setBackground(host.shape(0xffffffff,30));
+            body.setBackground(host.shape(host.surface,30));
             body.setClipToOutline(true);
             LinearLayout top=host.column();
             top.setPadding(dp(22),dp(22),dp(22),dp(16));
             LinearLayout label=host.line(top);
             ImageView mark=host.icon(R.drawable.ic_scan,host.teal);
-            mark.setBackground(host.shape(0xffedf3ff,13));label.addView(mark,dp(38),dp(38));
+            mark.setBackground(host.shape(host.soft,13));label.addView(mark,dp(38),dp(38));
             TextView brand=host.text("scndoc",19,host.ink);
             brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             brand.setLetterSpacing(-.04f);brand.setPadding(dp(10),0,0,0);
@@ -97,7 +97,7 @@ final class Updates {
             TextView badge=host.text("v"+version,13,host.teal);
             badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             badge.setPadding(dp(11),dp(5),dp(11),dp(5));
-            badge.setBackground(host.shape(0xffedf3ff,18));label.addView(badge,-2,-2);
+            badge.setBackground(host.shape(host.soft,18));label.addView(badge,-2,-2);
             gap(top,18);
             TextView title=host.text("Yang baru",24,host.ink);
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -112,14 +112,14 @@ final class Updates {
                 View dot=new View(host);dot.setBackground(host.shape(host.teal,4));
                 LinearLayout.LayoutParams pad=new LinearLayout.LayoutParams(dp(6),dp(6));
                 pad.setMargins(dp(2),dp(8),dp(11),0);row.addView(dot,pad);
-                TextView info=host.text(note,15,0xff434c5e);
+                TextView info=host.text(note,15,host.secondary);
                 info.setLineSpacing(dp(3),1);row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
             }
             ScrollView scroll=new ScrollView(host);
             scroll.addView(top,-1,-2);
             body.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
             LinearLayout bottom=host.column();
-            bottom.setBackgroundColor(0xfff8f9fc);
+            bottom.setBackgroundColor(host.surface);
             bottom.setPadding(dp(22),dp(17),dp(22),dp(20));
             body.addView(bottom,-1,-2);
             LinearLayout status=host.line(bottom);
@@ -127,7 +127,7 @@ final class Updates {
             percent.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             status.addView(state,new LinearLayout.LayoutParams(0,-2,1));status.addView(percent,-2,-2);
             gap(bottom,11);
-            android.graphics.drawable.GradientDrawable track=host.shape(0xffdfe5f0,8);
+            android.graphics.drawable.GradientDrawable track=host.shape(host.lineColor,8);
             android.graphics.drawable.ScaleDrawable fill=new android.graphics.drawable.ScaleDrawable(
                 host.shape(host.teal,8),Gravity.LEFT,1f,-1f);
             android.graphics.drawable.LayerDrawable layers=new android.graphics.drawable.LayerDrawable(
@@ -135,7 +135,7 @@ final class Updates {
             layers.setId(0,android.R.id.background);layers.setId(1,android.R.id.progress);
             bar.setProgressDrawable(layers);bar.setMax(100);
             bar.setProgressTintList(android.content.res.ColorStateList.valueOf(host.teal));
-            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffdfe5f0));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(host.lineColor));
             bar.setPadding(0,0,0,0);
             bottom.addView(bar,-1,dp(8));gap(bottom,8);bottom.addView(bytes,-1,-2);
             gap(bottom,14);bottom.addView(actions,-1,-2);

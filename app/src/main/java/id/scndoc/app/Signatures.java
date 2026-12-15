@@ -34,7 +34,7 @@ final class Signatures {
                 a.action(row,R.drawable.ic_delete,"Hapus tanda tangan",()->{
                     p.close();
                     new Panel(a,"Hapus tanda tangan?",R.drawable.ic_delete,Panel.RED,true)
-                        .confirm("Dokumen yang sudah ditandatangani tetap sama.","Hapus",()->{
+                        .askDelete(()->{
                             if(!file.delete())a.toast("Gagal menghapus");menu();
                         });
                 });
@@ -110,7 +110,7 @@ final class Signatures {
         final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         float x=.5f,y=.7f,zoom=.35f,rotation;
         int color=0xff163d98,alpha=255;
-        Stamp(Bitmap b){super(a);ink=b;page=a.shown;setBackgroundColor(0xffeef1f5);}
+        Stamp(Bitmap b){super(a);ink=b;page=a.shown;setBackgroundColor(a.soft);}
         void sign(Canvas canvas,float w,float h){
             float rad=(float)Math.toRadians(rotation);
             float cw=Math.abs((float)Math.cos(rad)),sw=Math.abs((float)Math.sin(rad));
@@ -151,8 +151,8 @@ final class Signatures {
     }
     void place(Bitmap ink,boolean fresh){
         if(ink==null||a.shown==null){a.toast("Gambar tidak tersedia");return;}
-        Dialog dialog=new Dialog(a,android.R.style.Theme_Material_Light_NoActionBar);
-        LinearLayout body=a.column();body.setFitsSystemWindows(true);body.setBackgroundColor(Color.WHITE);
+        Dialog dialog=new Dialog(a,a.dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
+        LinearLayout body=a.column();body.setFitsSystemWindows(true);body.setBackgroundColor(a.mist);
         LinearLayout header=a.line(body);
         a.cell(header,a.button("Batal",false,dialog::dismiss),48,1);
         Stamp stamp=new Stamp(ink);
@@ -171,7 +171,7 @@ final class Signatures {
         for(int i=0;i<3;i++){
             final int color=colors[i];
             Button btn=a.button(names[i],false,()->{stamp.color=color;stamp.invalidate();});
-            btn.setTextColor(color);btn.setBackground(a.shape((color&0xffffff)|0x14000000,14));a.cell(palette,btn,44,1);
+            btn.setTextColor(a.tint(color));btn.setBackground(a.shape((color&0xffffff)|0x14000000,14));a.cell(palette,btn,44,1);
         }
         slider(form,"Ukuran",30,95,v->{stamp.zoom=(v+5)/100f;stamp.invalidate();});
         slider(form,"Rotasi",180,360,v->{stamp.rotation=v-180;stamp.invalidate();});

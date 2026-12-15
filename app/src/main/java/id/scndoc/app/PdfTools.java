@@ -65,7 +65,7 @@ final class PdfTools {
                     row.setOnDragListener((v,event)->{
                         if(!(event.getLocalState() instanceof File)||!draft.contains(event.getLocalState()))return false;
                         switch(event.getAction()){
-                            case DragEvent.ACTION_DRAG_ENTERED:v.setBackground(a.shape(0xffe1eeff,12));break;
+                            case DragEvent.ACTION_DRAG_ENTERED:v.setBackground(a.shape(a.soft,12));break;
                             case DragEvent.ACTION_DRAG_EXITED:
                             case DragEvent.ACTION_DRAG_ENDED:v.setBackground(null);break;
                             case DragEvent.ACTION_DROP:move(draft.indexOf(event.getLocalState()),pos);break;

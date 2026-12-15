@@ -29,10 +29,10 @@ final class Panel {
             }
         };
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setBackground(a.shape(Color.WHITE,28));body.setClipToOutline(true);
+        body.setBackground(a.shape(a.surface,28));body.setClipToOutline(true);
         body.setPadding(dp(18),dp(18),dp(18),dp(14));
         LinearLayout header=a.line(body);
-        ImageView mark=a.icon(glyph,accent);
+        ImageView mark=a.icon(glyph,a.tint(accent));
         mark.setBackground(a.shape((accent&0xffffff)|0x16000000,16));
         header.addView(mark,dp(44),dp(44));
         TextView heading=a.text(title,21,a.ink);
@@ -40,6 +40,10 @@ final class Panel {
         heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         heading.setPadding(dp(12),0,dp(4),0);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        if(compact&&glyph==R.drawable.ic_delete){
+            mark.setVisibility(View.GONE);heading.setGravity(Gravity.CENTER);
+            heading.setTextSize(18);heading.setPadding(0,dp(6),0,dp(12));
+        }
         if(!compact){
             ImageView close=a.icon(R.drawable.ic_close,a.secondary);
             close.setContentDescription("Tutup");
@@ -72,7 +76,7 @@ final class Panel {
     }
     void close(){dialog.dismiss();}
     void note(String s){
-        TextView t=a.text(s,14,0xff555f70);t.setLineSpacing(dp(3),1);
+        TextView t=a.text(s,14,a.secondary);t.setLineSpacing(dp(3),1);
         t.setPadding(dp(5),dp(4),dp(5),dp(9));content.addView(t,-1,-2);
     }
     void title(String s){
@@ -81,17 +85,22 @@ final class Panel {
     }
     void action(String label,boolean primary,Runnable task){
         Button button=a.button(label,primary,task);
-        a.clickable(button,task,primary?accent:0xfff0f2f6,26);
-        a.cell(footer,button,50,primary?1.4f:1f);
+        a.clickable(button,task,primary?accent:a.soft,26);
+        a.cell(footer,button,50,center&&accent==RED?1f:primary?1.4f:1f);
+    }
+    void askDelete(Runnable yes){
+        action("No",false,this::close);
+        action("Yes",true,()->{close();yes.run();});
+        show();
     }
     void confirm(String message,String label,Runnable ok){
         note(message);action("Batal",false,this::close);action(label,true,()->{close();ok.run();});show();
     }
     void row(String label,int icon,int tint,Runnable task){
         LinearLayout item=a.line(content);item.setPadding(dp(5),dp(8),dp(5),dp(8));
-        ImageView badge=a.icon(icon,tint);
+        ImageView badge=a.icon(icon,a.tint(tint));
         badge.setBackground(a.shape((tint&0xffffff)|0x14000000,13));item.addView(badge,dp(39),dp(39));
-        TextView t=a.text(label,15,tint==RED?RED:a.ink);
+        TextView t=a.text(label,15,tint==RED?a.tint(RED):a.ink);
         t.setMaxLines(2);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setPadding(dp(13),0,dp(4),0);
         item.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         item.addView(a.icon(R.drawable.ic_next,0xff99a1af),dp(17),dp(17));
@@ -100,7 +109,7 @@ final class Panel {
     EditText input(String hint,boolean multiline){
         EditText field=new EditText(a);field.setHint(hint);field.setSingleLine(!multiline);
         field.setTextColor(a.ink);field.setHintTextColor(a.secondary);field.setTextSize(16);
-        field.setPadding(dp(15),dp(14),dp(15),dp(14));field.setBackground(a.shape(0xfff2f4f8,16));
+        field.setPadding(dp(15),dp(14),dp(15),dp(14));field.setBackground(a.shape(a.soft,16));
         if(multiline){field.setGravity(Gravity.TOP);field.setMinLines(4);field.setLineSpacing(dp(3),1);}
         content.addView(field,-1,-2);return field;
     }
@@ -131,7 +140,7 @@ final class Panel {
                 final int n=i;
                 TextView t=(TextView)strip.getChildAt(i);
                 t.setSelected(i==id);t.setTextColor(i==id?Color.WHITE:a.ink);
-                a.clickable(t,()->select(n),i==id?accent:0xfff0f2f6,15);
+                a.clickable(t,()->select(n),i==id?accent:a.soft,15);
             }
             changed.accept(id);
         }

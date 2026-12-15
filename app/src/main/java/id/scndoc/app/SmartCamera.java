@@ -259,7 +259,7 @@ public final class SmartCamera extends ComponentActivity {
             float[] corners=FocusGuide.rotate(q,frame.getImageInfo().getRotationDegrees());
             int brightness=(int)(sum/y.length);
             runOnUiThread(()->{
-                if(!foreground||working||review||choosing||!started||isFinishing()||now<holdUntil||
+                if(awaitingUnlock||!foreground||working||review||choosing||!started||isFinishing()||now<holdUntil||
                         SystemClock.elapsedRealtime()-now>350)return;
                 outline.points=tracker.update(corners,now);
                 String message=guide.update(tracker.observation,brightness,detail,now);
@@ -293,7 +293,7 @@ public final class SmartCamera extends ComponentActivity {
     }
 
     void capture(){
-        if(!started||working||review||choosing||!foreground)return;
+        if(awaitingUnlock||!started||working||review||choosing||!foreground)return;
         working=true;toggle.setEnabled(false);guide.reset();hint.setText("Memotret…");
         shutter.setAlpha(.4f);
         try{
@@ -407,6 +407,17 @@ public final class SmartCamera extends ComponentActivity {
     void back(){
         if(working)return;
         if(review)retake();else if(!pages.isEmpty())finishPages();else finish();
+    }
+    boolean awaitingUnlock;
+    @Override protected void onStart(){
+        super.onStart();awaitingUnlock=UnlockActivity.enter(this,awaitingUnlock);
+    }
+    @Override protected void onStop(){
+        UnlockActivity.leave(this);super.onStop();
+    }
+    @Override protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(UnlockActivity.handle(this,code,result))awaitingUnlock=false;
     }
     @Override protected void onResume(){super.onResume();foreground=true;guide.reset();tracker.reset();outline.points=null;outline.invalidate();}
     @Override protected void onPause(){foreground=false;super.onPause();}

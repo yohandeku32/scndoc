@@ -50,11 +50,11 @@ public class MainActivity extends Activity {
         SharedPreferences.Editor prefs=getPreferences(0).edit();
         for(Map.Entry<String,Integer> e:state.values.entrySet())prefs.putInt(e.getKey(),e.getValue());
         prefs.apply();
-        preview.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);show();
+        tap(preview);show();
     }
     void navigate(int target){
         if(busy||target<0||target>=pages.size()||target==index)return;
-        index=target;preview.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);show();
+        pageDirection=Integer.compare(target,index);index=target;tap(preview);show();
     }
     String thumbKey(File page){
         StringBuilder key=new StringBuilder(page.getName());
@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
             View v=film.getChildAt(i);boolean active=i==index;
             if(v.getBackground()!=null&&v.isSelected()==active)continue;
             v.setSelected(active);
-            android.graphics.drawable.GradientDrawable bg=shape(active?0xffe7eeff:0xfff2f4f7,9);
+            android.graphics.drawable.GradientDrawable bg=shape(active?(dark?0xff2b416e:0xffe7eeff):soft,9);
             if(active)bg.setStroke(dp(2),teal);
             v.setBackground(bg);
         }
@@ -155,7 +155,39 @@ public class MainActivity extends Activity {
         if(processing!=null)processing.setVisibility(View.GONE);
     }
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    final int ink=0xff131820, teal=0xff2455ea, mist=0xffffffff;
+    int ink=0xff131820, teal=0xff2455ea, mist=0xffffffff, secondary=0xff697281;
+    int surface=Color.WHITE,soft=0xfff0f2f6,lineColor=0xffdedede;
+    boolean dark,haptics;
+    int pageDirection;
+    final Trash trash=new Trash(this);
+
+    void configureTheme(){
+        int mode=pref("theme",0);
+        dark=mode==2||(mode==0&&(getResources().getConfiguration().uiMode&
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        haptics=pref("haptics",1)==1;
+        if(dark){
+            setTheme(android.R.style.Theme_Material_NoActionBar);
+            ink=0xfff3f5fa;secondary=0xffb2bdca;mist=0xff101216;
+            surface=0xff1b1e24;soft=0xff292e37;lineColor=0xff373e49;teal=0xff4168d5;
+        }
+    }
+    int tint(int color){
+        if(!dark||color==ink||color==secondary)return color;
+        if(color==Panel.RED||color==0xffbf302b)return 0xffff9197;
+        if(color==Panel.GREEN)return 0xff7edbb6;
+        if(color==0xff996009)return 0xffffcf85;
+        if(color==0xff5437a5||color==0xff5842a8)return 0xffc2b3ff;
+        return 0xffadc4ff;
+    }
+    void tap(View v){
+        if(haptics)v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+    }
+    void animateIn(View view,int distance){
+        view.animate().cancel();view.setTranslationX(dp(distance));view.setAlpha(.65f);
+        view.animate().translationX(0).alpha(1).setDuration(165)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
     LinearLayout home,editor;
     FrameLayout stage;
     ImageView backPage,nextPage;
@@ -163,7 +195,7 @@ public class MainActivity extends Activity {
     Bitmap shown;
     TextView text(String s,int size,int color){
         TextView t=new TextView(this);
-        t.setText(s);t.setTextSize(size);t.setTextColor(color);
+        t.setText(s);t.setTextSize(size);t.setTextColor(color==teal?tint(teal):color);
         t.setGravity(Gravity.CENTER_VERTICAL);
         return t;
     }
@@ -177,8 +209,8 @@ public class MainActivity extends Activity {
         b.setTypeface(Typeface.create("sans-serif-medium",0));
         b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(6),0,dp(6),0);
         b.setStateListAnimator(null);b.setTextColor(primary?Color.WHITE:ink);
-        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x242455ea),shape(primary?teal:Color.WHITE,16),null));
-        b.setOnClickListener(v->{if(!busy)action.run();});
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x242455ea),shape(primary?teal:surface,16),null));
+        b.setOnClickListener(v->{if(!busy){tap(v);action.run();}});
         return b;
     }
     LinearLayout line(LinearLayout parent){
@@ -236,8 +268,15 @@ public class MainActivity extends Activity {
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,request<ERASE_FILE),request);
     }
     void remove(){
-        new Panel(this,"Hapus halaman?",R.drawable.ic_delete,Panel.RED,true)
-            .confirm(pages.size()==1?"Halaman terakhir dan riwayat dokumen ini akan dihapus permanen.":"Halaman "+(index+1)+" akan dihapus dari dokumen ini.","Hapus",()->{
+        new Panel(this,pages.size()==1?"Hapus dokumen?":"Hapus halaman "+(index+1)+"?",R.drawable.ic_delete,Panel.RED,true)
+            .askDelete(()->{
+                if(pages.size()==1){
+                    remember();
+                    ScanRecord item=new ScanRecord(activeId,activeTime,index,pages);
+                    releaseUnused(true);
+                    activeId=null;pages.clear();index=0;
+                    trash.moveScan(item);tab(false);show();return;
+                }
                 checkpoint();
                 pages.remove(index);index=Math.max(0,Math.min(index,pages.size()-1));
                 show();
@@ -249,6 +288,10 @@ public class MainActivity extends Activity {
     int strength(File f){return pref(f.getName()+"strength",100);}
     void settings(){
         Panel p=new Panel(this,"Pengaturan",R.drawable.ic_effects,teal,false);
+        int oldTheme=pref("theme",0);
+        Panel.Choice theme=p.choose("Tema",new String[]{"Sistem","Terang","Gelap"},oldTheme);
+        Panel.Choice touch=p.choose("Getaran sentuh",new String[]{"Mati","Aktif"},haptics?1:0);
+        Panel.Choice lock=p.choose("Kunci aplikasi",new String[]{"Mati","Biometrik / PIN"},UnlockActivity.enabled(this)?1:0);
         SharedPreferences cameraPrefs=getSharedPreferences(ScanQuality.PREFS,MODE_PRIVATE);
         int qualityIndex=ScanQuality.index(cameraPrefs.getInt(ScanQuality.KEY,-1),pref("resolution",2));
         Panel.Choice captureQuality=p.choose("Kualitas kamera",ScanQuality.LABELS,qualityIndex);
@@ -277,12 +320,24 @@ public class MainActivity extends Activity {
         Panel.Choice page=p.choose("Kertas PDF",new String[]{"Asli","A4","F4"},pref("paper",0));
         p.note("A4  210 × 297 mm     ·     F4  210 × 330 mm");
         p.action("Simpan perubahan",true,()->{
+            boolean enable=lock.selected==1&&!UnlockActivity.enabled(this);
+            if(enable&&androidx.biometric.BiometricManager.from(this).canAuthenticate(UnlockActivity.METHODS)
+                    !=androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS){
+                toast("Aktifkan kunci layar di pengaturan Android.");return;
+            }
             paper=page.selected;
+            haptics=touch.selected==1;
+            if(lock.selected==0)UnlockActivity.set(this,false);
             cameraPrefs.edit().putInt(ScanQuality.KEY,captureQuality.selected).apply();
-            getPreferences(0).edit().putInt("resolution",resolution.selected)
+            getPreferences(0).edit().putInt("theme",theme.selected).putInt("haptics",touch.selected).putInt("resolution",resolution.selected)
                 .putInt("defaultFilter",effect.selected).putInt("defaultStrength",amount.getProgress())
                 .putInt("jpg",quality.selected).putInt("paper",paper).apply();
-            p.close();toast("Pengaturan tersimpan");
+            p.close();
+            if(enable){
+                refreshAfterUnlock=theme.selected!=oldTheme;
+                startActivityForResult(new Intent(this,UnlockActivity.class),UnlockActivity.ENABLE);
+            }else if(theme.selected!=oldTheme)recreate();
+            else toast("Pengaturan tersimpan");
         });
         p.show();
     }
@@ -307,16 +362,16 @@ public class MainActivity extends Activity {
     void effects(){
         File page=current();
         if(page==null||shown==null)return;
-        Dialog dialog=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);
+        Dialog dialog=new Dialog(this,dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         LinearLayout body=column();
         body.setFitsSystemWindows(true);
-        body.setBackgroundColor(Color.WHITE);
+        body.setBackgroundColor(mist);
         LinearLayout header=line(body);
         cell(header,button("Batal",false,dialog::dismiss),46,1);
         TextView title=text("Efek",18,ink);title.setGravity(Gravity.CENTER);
         cell(header,title,46,1.3f);
         FrameLayout canvas=new FrameLayout(this);
-        canvas.setBackgroundColor(0xfff1f3f7);
+        canvas.setBackgroundColor(soft);
         canvas.setPadding(dp(12),dp(10),dp(12),dp(10));
         body.addView(canvas,new LinearLayout.LayoutParams(-1,0,1));
         ImageView original=new ImageView(this),layer=new ImageView(this);
@@ -377,7 +432,7 @@ public class MainActivity extends Activity {
                     b.setText((on?"✓  ":"")+names[i]);
                     b.setContentDescription(names[i]+(on?", aktif":", nonaktif"));
                     b.setTextColor(on?0xff145c50:secondary);
-                    b.setBackground(shape(on?0xffdaf5ea:0xfff2f3f6,20));
+                    b.setBackground(shape(on?0xffdaf5ea:soft,20));
                 }
             }
             void updateTone(){
@@ -410,7 +465,7 @@ public class MainActivity extends Activity {
                     Button tab=(Button)strip.getChildAt(i);
                     boolean picked=((Integer)tab.getTag())==id;
                     tab.setSelected(picked);tab.setTextColor(picked?Color.WHITE:ink);
-                    tab.setBackground(shape(picked?teal:0xfff1f3f7,12));
+                    tab.setBackground(shape(picked?teal:soft,12));
                 }
                 list.post(()->list.smoothScrollTo(strip.findViewWithTag(Integer.valueOf(id)).getLeft()-dp(48),0));
                 blend();if(!same)layer.setImageDrawable(null);
@@ -510,6 +565,7 @@ public class MainActivity extends Activity {
         tab(false);show();
     }
     void handleBack(){
+        if(awaitingUnlock)return;
         if(!pages.isEmpty()||busy){homeScreen();return;}
         if(filesOnly||search.hasFocus()||search.length()>0){tab(false);return;}
         moveTaskToBack(true);
@@ -539,11 +595,11 @@ public class MainActivity extends Activity {
             }
             if(count++>=3&&!filesOnly&&q.isEmpty()){
                 Button all=button("Lihat semua",false,()->tab(true));
-                all.setTextColor(teal);recent.addView(all,-1,dp(48));break;
+                all.setTextColor(tint(teal));recent.addView(all,-1,dp(48));break;
             }
             LinearLayout row=line(recent);row.setPadding(0,dp(9),0,dp(9));
             ImageView mark=icon(R.drawable.ic_scan,teal);
-            mark.setBackground(shape(0xffeaf2ff,9));row.addView(mark,dp(46),dp(58));
+            mark.setBackground(shape(soft,9));row.addView(mark,dp(46),dp(58));
             mark.setPadding(dp(2),dp(2),dp(2),dp(2));
             mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
             thumbnail(mark,item.pages.get(0));
@@ -557,10 +613,7 @@ public class MainActivity extends Activity {
                 menu.row("Lanjutkan edit",R.drawable.ic_pen,teal,()->resumeScan(item));
                 menu.row("Hapus dari riwayat",R.drawable.ic_delete,Panel.RED,()->
                     new Panel(this,"Hapus hasil pindai?",R.drawable.ic_delete,Panel.RED,true)
-                        .confirm(name+" akan dihapus beserta semua halamannya. File yang sudah diekspor tetap tersimpan.","Hapus",()->{
-                            history.edit().remove(item.id).apply();
-                            forgetPages(item.pages);scans.remove(item);displayFiles();
-                        }));
+                        .askDelete(()->trash.moveScan(item)));
                 menu.show();
             });
             clickable(row,()->resumeScan(item),Color.TRANSPARENT,12);
@@ -580,7 +633,7 @@ public class MainActivity extends Activity {
         scroll.addView(panel,-1,-2);
         int width=Math.min(dp(258),getWindow().getDecorView().getWidth()-dp(32));
         PopupWindow popup=new PopupWindow(scroll,width,-2,true);
-        popup.setBackgroundDrawable(shape(Color.WHITE,22));
+        popup.setBackgroundDrawable(shape(surface,22));
         popup.setOutsideTouchable(true);
         popup.setElevation(dp(12));
         android.transition.TransitionSet enter=new android.transition.TransitionSet();
@@ -590,7 +643,7 @@ public class MainActivity extends Activity {
         popup.setExitTransition(new android.transition.Fade().setDuration(100));
         class Menu {
             void row(int drawable,String label,Runnable task){
-                int color=drawable==R.drawable.ic_delete?0xffbf302b:ink;
+                int color=editing&&drawable==R.drawable.ic_delete?tint(Panel.RED):ink;
                 LinearLayout item=line(panel);
                 item.setPadding(dp(12),0,dp(10),0);
                 item.addView(icon(drawable,color),dp(23),dp(23));
@@ -600,7 +653,7 @@ public class MainActivity extends Activity {
                 clickable(item,()->{popup.dismiss();task.run();},Color.TRANSPARENT,14);
             }
             void divider(){
-                View rule=new View(MainActivity.this);rule.setBackgroundColor(0xffe9ebef);
+                View rule=new View(MainActivity.this);rule.setBackgroundColor(lineColor);
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);
                 lp.setMargins(dp(12),dp(4),dp(12),dp(4));panel.addView(rule,lp);
             }
@@ -608,6 +661,7 @@ public class MainActivity extends Activity {
         Menu menu=new Menu();
         if(editing&&pages.size()<=2)menu.row(R.drawable.ic_card,"Susun kartu A4",()->new Cards(this).review());
         if(editing)menu.row(R.drawable.ic_toolbox,"PDF Toolbox",pdfTools::menu);
+        if(!editing)menu.row(R.drawable.ic_delete,"Tempat Sampah",trash::show);
         menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
         menu.divider();
         if(editing)menu.row(R.drawable.ic_delete,"Hapus halaman",this::remove);
@@ -620,7 +674,7 @@ public class MainActivity extends Activity {
     LinearLayout topHome,topEdit,actions,recent;
     ScrollView library;
     TextView pageInfo;
-    final int secondary=0xff697281;
+
     android.graphics.drawable.Drawable glyph(int id,int color){
         android.graphics.drawable.Drawable d=getDrawable(id).mutate();
         d.setTint(color);return d;
@@ -628,7 +682,7 @@ public class MainActivity extends Activity {
     void clickable(View v,Runnable action,int bg,int radius){
         v.setBackground(new android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(0x250E4EE9),shape(bg,radius),null));
-        v.setOnClickListener(view->{if(!busy)action.run();});
+        v.setOnClickListener(view->{if(!busy){tap(view);action.run();}});
     }
     ImageView icon(int id,int color){
         ImageView v=new ImageView(this);v.setImageDrawable(glyph(id,color));
@@ -655,22 +709,26 @@ public class MainActivity extends Activity {
     ArrayList<File> savedDocs=new ArrayList<>();
     void tile(LinearLayout row,String title,int drawable,int color,Runnable task){
         LinearLayout group=column();group.setGravity(Gravity.CENTER);
-        ImageView badge=icon(drawable,0xff101010);
-        badge.setBackground(shape(Color.WHITE,25));
+        ImageView badge=icon(drawable,ink);
+        badge.setBackground(shape(surface,25));
         group.addView(badge,dp(48),dp(48));
-        TextView name=text(title,19,0xff101010);
+        TextView name=text(title,19,ink);
         name.setTypeface(Typeface.create("sans-serif-medium",0));
         name.setLetterSpacing(-.035f);name.setGravity(Gravity.CENTER);
         name.setPadding(0,dp(10),0,0);
         group.addView(name,-1,-2);
-        clickable(group,task,color,25);
+        int background=color;
+        if(dark)background=color==0xffddf4fa?0xff173743:color==0xffe0f6df?0xff1a372d:
+            color==0xfffff4bd?0xff40351f:surface;
+        clickable(group,task,background,25);
         if(color==0xfff8f8f8){
             android.graphics.drawable.GradientDrawable outline=shape(Color.TRANSPARENT,25);
-            outline.setStroke(dp(1),0xffdedede);group.setForeground(outline);
+            outline.setStroke(dp(1),lineColor);group.setForeground(outline);
         }
         cell(row,group,128,1);
     }
     void tab(boolean files){
+        if(filesOnly!=files&&library.isLaidOut())animateIn(library,files?14:-14);
         filesOnly=files;
         shortcuts.setVisibility(files?View.GONE:View.VISIBLE);
         selectTab(files?filesTab:startTab);
@@ -681,7 +739,7 @@ public class MainActivity extends Activity {
     void dashboard(){
         home.setFocusableInTouchMode(true);
         shortcuts=column();home.addView(shortcuts,-1,-2);
-        TextView greeting=text("Halo! Mau mulai\ndari mana?",38,0xff0d0d0d);
+        TextView greeting=text("Halo! Mau mulai\ndari mana?",38,ink);
         greeting.setTypeface(Typeface.DEFAULT_BOLD);greeting.setLetterSpacing(-.05f);
         greeting.setPadding(dp(7),dp(18),0,dp(50));
         shortcuts.addView(greeting,-1,-2);
@@ -693,16 +751,16 @@ public class MainActivity extends Activity {
         LinearLayout toolbox=new LinearLayout(this);
         toolbox.setGravity(Gravity.CENTER_VERTICAL);
         toolbox.setPadding(dp(14),dp(12),dp(16),dp(12));
-        ImageView toolboxIcon=icon(R.drawable.ic_toolbox,0xff5437a5);
-        toolboxIcon.setBackground(shape(Color.WHITE,24));
+        ImageView toolboxIcon=icon(R.drawable.ic_toolbox,tint(0xff5437a5));
+        toolboxIcon.setBackground(shape(surface,24));
         toolbox.addView(toolboxIcon,dp(48),dp(48));
-        TextView toolboxTitle=text("PDF Toolbox",19,0xff16121e);
+        TextView toolboxTitle=text("PDF Toolbox",19,ink);
         toolboxTitle.setTypeface(Typeface.create("sans-serif-medium",0));
         toolboxTitle.setLetterSpacing(-.025f);
         toolboxTitle.setPadding(dp(14),0,dp(4),0);
         toolbox.addView(toolboxTitle,new LinearLayout.LayoutParams(0,-2,1));
-        toolbox.addView(icon(R.drawable.ic_next,0xff5437a5),dp(20),dp(20));
-        clickable(toolbox,pdfTools::menu,0xffeee8ff,24);
+        toolbox.addView(icon(R.drawable.ic_next,tint(0xff5437a5)),dp(20),dp(20));
+        clickable(toolbox,pdfTools::menu,dark?0xff302747:0xffeee8ff,24);
         LinearLayout.LayoutParams toolboxLayout=new LinearLayout.LayoutParams(-1,-2);
         toolboxLayout.setMargins(dp(3),dp(4),dp(3),0);
         shortcuts.addView(toolbox,toolboxLayout);
@@ -711,8 +769,8 @@ public class MainActivity extends Activity {
         search.setHint("Cari dokumen atau folder");search.setHintTextColor(secondary);
         search.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph(R.drawable.ic_search,ink),null,null,null);
         search.setCompoundDrawablePadding(dp(10));search.setPadding(dp(16),0,dp(12),0);
-        android.graphics.drawable.GradientDrawable field=shape(Color.WHITE,28);
-        field.setStroke(dp(1),0xffdedede);search.setBackground(field);
+        android.graphics.drawable.GradientDrawable field=shape(surface,28);
+        field.setStroke(dp(1),lineColor);search.setBackground(field);
         LinearLayout.LayoutParams bounds=new LinearLayout.LayoutParams(-1,dp(52));
         bounds.setMargins(dp(3),dp(14),dp(3),dp(4));home.addView(search,bounds);
         recent=column();recent.setPadding(dp(7),0,dp(7),0);home.addView(recent,-1,-2);
@@ -765,11 +823,14 @@ public class MainActivity extends Activity {
         actions.setGravity(Gravity.CENTER);
         tab(false);
     }
+    int listGeneration;
     void recentFiles(){
+        int generation=++listGeneration;
         worker.execute(()->{
             ArrayList<ScanRecord> records=new ArrayList<>();
             File root=scanDir();
             for(Map.Entry<String,?> entry:history.getAll().entrySet()){
+                if(entry.getKey().startsWith(Trash.PREFIX))continue;
                 ScanRecord item=ScanRecord.decode(entry.getKey(),(String)entry.getValue(),root);
                 if(item!=null)records.add(item);
             }
@@ -782,7 +843,7 @@ public class MainActivity extends Activity {
             }
             docs.sort((a,b)->Long.compare(b.lastModified(),a.lastModified()));
             runOnUiThread(()->{
-                if(isDestroyed())return;
+                if(isDestroyed()||generation!=listGeneration)return;
                 scans=records;savedDocs=docs;displayFiles();
             });
         });
@@ -808,7 +869,7 @@ public class MainActivity extends Activity {
         for(File doc:docs.subList(0,limit)){
             LinearLayout row=line(recent);row.setPadding(0,dp(12),0,dp(12));
             ImageView symbol=icon(R.drawable.ic_doc,teal);
-            symbol.setBackground(shape(0xffeff4ff,9));row.addView(symbol,dp(44),dp(52));
+            symbol.setBackground(shape(soft,9));row.addView(symbol,dp(44),dp(52));
             LinearLayout detail=column();detail.setPadding(dp(14),0,0,0);
             TextView name=text(doc.getName(),15,ink);
             name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -820,7 +881,7 @@ public class MainActivity extends Activity {
             row.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
             row.addView(icon(R.drawable.ic_next,secondary),dp(18),dp(20));
             clickable(row,()->onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc))),Color.TRANSPARENT,8);
-            View rule=new View(this);rule.setBackgroundColor(0xffedf0f4);recent.addView(rule,-1,1);
+            View rule=new View(this);rule.setBackgroundColor(lineColor);recent.addView(rule,-1,1);
         }
     }
     void addPage(){
@@ -832,12 +893,20 @@ public class MainActivity extends Activity {
     }
     final Updates updates=new Updates(this);
     boolean paused=true;
-    boolean isStoppedForUpdate(){return paused;}
+    boolean isStoppedForUpdate(){return paused||awaitingUnlock;}
+    boolean awaitingUnlock,refreshAfterUnlock;
+    @Override protected void onStart(){
+        super.onStart();
+        awaitingUnlock=UnlockActivity.enter(this,awaitingUnlock);
+    }
+    @Override protected void onStop(){
+        UnlockActivity.leave(this);super.onStop();
+    }
     protected void onPause(){paused=true;super.onPause();}
     protected void onResume(){
         paused=false;
         super.onResume();
-        updates.resume();
+        if(!awaitingUnlock&&!isFinishing())updates.resume();
     }
     void initLayout(){
         topHome=line(root);topHome.setPadding(dp(6),dp(5),0,dp(5));
@@ -862,7 +931,7 @@ public class MainActivity extends Activity {
         library.addView(home,-1,-2);stage.addView(library,-1,-1);
         dashboard();
         preview=new PagePreview(this,direction->navigate(index+direction));preview.setPadding(dp(12),dp(12),dp(12),dp(12));
-        preview.setBackground(shape(0xfff0f2f5,12));
+        preview.setBackground(shape(soft,12));
         preview.setContentDescription("Pratinjau halaman");stage.addView(preview,-1,-1);
         editor=column();root.addView(editor,-1,-2);
         stripView=new HorizontalScrollView(this);stripView.setHorizontalScrollBarEnabled(false);
@@ -879,7 +948,7 @@ public class MainActivity extends Activity {
         nextPage=action(nav,R.drawable.ic_next,"Halaman berikutnya",()->{navigate(index+1);});
         nav.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
         redoButton=action(nav,R.drawable.ic_redo,"Ulangi",()->rewind(true));
-        View rule=new View(this);rule.setBackgroundColor(0xffe9ecf0);editor.addView(rule,-1,dp(1));
+        View rule=new View(this);rule.setBackgroundColor(lineColor);editor.addView(rule,-1,dp(1));
         HorizontalScrollView strip=new HorizontalScrollView(this);
         strip.setFillViewport(true);
         strip.setHorizontalScrollBarEnabled(false);
@@ -898,9 +967,10 @@ public class MainActivity extends Activity {
     }
     public void onCreate(Bundle state){
         super.onCreate(state);
+        configureTheme();
         getWindow().setStatusBarColor(mist);
         getWindow().setNavigationBarColor(mist);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         root=column();root.setBackgroundColor(mist);
         root.setOnApplyWindowInsetsListener((v,w)->{
             v.setPadding(dp(13)+w.getSystemWindowInsetLeft(),w.getSystemWindowInsetTop()+dp(8),dp(13)+w.getSystemWindowInsetRight(),w.getSystemWindowInsetBottom()+dp(10));return w;
@@ -945,7 +1015,7 @@ public class MainActivity extends Activity {
     void annotate(boolean crop,boolean erase){
         if(shown==null)return;
         Markup m=erase?new Eraser(this,shown):new Markup(this,shown,crop);
-        Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);
+        Dialog d=new Dialog(this,dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         LinearLayout body=column();body.setFitsSystemWindows(true);
         TextView guide=text(erase?"Usap bagian yang ingin dihapus":crop?"Geser empat sudut kertas":"Tulis langsung di area tanda tangan",16,ink);
         guide.setGravity(Gravity.CENTER);body.addView(guide,-1,dp(54));
@@ -1060,8 +1130,8 @@ public class MainActivity extends Activity {
             file.row("Tambahkan ke editor",R.drawable.ic_add,teal,()->onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc))));
             file.row("Hapus PDF",R.drawable.ic_delete,Panel.RED,()->
                 new Panel(this,"Hapus PDF?",R.drawable.ic_delete,Panel.RED,true)
-                .confirm(doc.getName()+" akan dihapus dari folder "+dir.getName()+".","Hapus",()->{
-                    toast(doc.delete()?"PDF dihapus":"Gagal menghapus");
+                .askDelete(()->{
+                    toast(trash.movePdf(doc,false)?"Dipindahkan ke Tempat Sampah":"Gagal memindahkan PDF");
                     if(pages.isEmpty())recentFiles();
                 }));
             file.show();
@@ -1135,6 +1205,7 @@ public class MainActivity extends Activity {
     }
     void show(){show(0);}
     void show(int request){
+        int direction=pageDirection;pageDirection=0;
         remember();
         releaseUnused(pages.isEmpty());
         if(returnRequested){hideProcessing();busy=false;homeScreen();return;}
@@ -1147,6 +1218,7 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{
                 if(isDestroyed()||isFinishing())return;
                 shown=b;preview.setImageBitmap(b);
+                if(direction!=0&&b!=null)animateIn(preview,18*direction);
                 boolean cancelled=returnRequested;
                 finishWork();
                 if(cancelled||!f.equals(current()))return;
@@ -1332,6 +1404,14 @@ public class MainActivity extends Activity {
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(UnlockActivity.handle(this,code,result)){
+            awaitingUnlock=false;
+            if(code==UnlockActivity.ENABLE){
+                if(refreshAfterUnlock){refreshAfterUnlock=false;recreate();}
+                else toast(result==RESULT_OK?"Kunci aplikasi aktif":"Kunci tidak diaktifkan");
+            }
+            return;
+        }
         if(code==701){updates.permissionResult();return;}
         if(code==810){pdfTools.deliver(result,data);return;}
         if(code==811){if(result==RESULT_OK)signatures.imported(data);return;}

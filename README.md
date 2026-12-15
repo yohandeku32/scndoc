@@ -33,10 +33,17 @@ Tap the quality label at the top left to set a long-edge limit before cropping. 
 
 Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a selection, or split a document into separate PDFs in a ZIP file. You can also compress a PDF, protect it with a password, or add page numbers and a custom watermark.
 
+## Appearance and privacy
+
+Open **⋮ → Pengaturan** to choose the system, light or dark theme, adjust haptic feedback, or enable Android authentication. App lock controls access to scndoc. It does not encrypt exported files.
+
+Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and PDFs from internal folders. They remain there until permanently deleted. Use Undo for individual pages while editing.
+
 ## Release history
 
 | Version | Highlights |
 | --- | --- |
+| 1.3 | Theme preferences, haptics, page transitions, trash and optional app lock. |
 | 1.2.5 | Added a camera toolbar switch for manual cropping and a 3× corner magnifier. |
 | 1.2.2 | Added four camera quality presets and separate import resolution settings. |
 | 1.2.1 | OpenCV contour detection and perspective correction in Smart Camera and the crop editor. |
