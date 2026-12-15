@@ -206,6 +206,14 @@ public class MainActivity extends Activity {
     }
     void scan(){scan(false);}
     void scan(boolean cards){
+        Intent intent=new Intent(this,SmartCamera.class)
+            .putExtra("edge",EDGES[pref("resolution",2)])
+            .putExtra("limit",cards?Math.max(1,2-pages.size()):0);
+        processing("Menyiapkan kamera…");
+        try{startActivityForResult(intent,cards?SmartCamera.REQUEST+1:SmartCamera.REQUEST);}
+        catch(Exception e){hideProcessing();legacyScan(cards);}
+    }
+    void legacyScan(boolean cards){
         GmsDocumentScannerOptions.Builder builder=new GmsDocumentScannerOptions.Builder();
         if(cards)builder.setPageLimit(Math.max(1,2-pages.size()));
         GmsDocumentScannerOptions options=builder
@@ -1319,6 +1327,44 @@ public class MainActivity extends Activity {
         if(code==701){updates.permissionResult();return;}
         if(code==810){pdfTools.deliver(result,data);return;}
         if(code==811){if(result==RESULT_OK)signatures.imported(data);return;}
+        if(code==SmartCamera.REQUEST||code==SmartCamera.REQUEST+1){
+            boolean cards=code==SmartCamera.REQUEST+1;
+            if(result==SmartCamera.FALLBACK){hideProcessing();legacyScan(cards);return;}
+            if(result!=RESULT_OK||data==null){hideProcessing();return;}
+            ArrayList<String> names=data.getStringArrayListExtra("pages");
+            if(names==null||names.isEmpty()){hideProcessing();return;}
+            busy=true;processing("Menyiapkan editor…");
+            worker.execute(()->{
+                ArrayList<File> added=new ArrayList<>();
+                try{
+                    for(String name:names){
+                        if(!name.matches("smart-[-0-9]+[.]png"))throw new IOException();
+                        File input=new File(getCacheDir(),name);
+                        File output=File.createTempFile("page",".png",scanDir());
+                        added.add(output);
+                        if(!input.renameTo(output)){
+                            java.nio.file.Files.copy(input.toPath(),output.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            input.delete();
+                        }
+                    }
+                    SharedPreferences.Editor defaults=getPreferences(0).edit();
+                    for(File page:added){
+                        defaults.putInt(page.getName()+"filter",pref("defaultFilter",0));
+                        defaults.putInt(page.getName()+"strength",pref("defaultStrength",100));
+                    }
+                    defaults.apply();
+                    runOnUiThread(()->{
+                        if(isDestroyed())return;
+                        checkpoint();index=pages.size();pages.addAll(added);search.clearFocus();
+                        show(cards?Cards.REQUEST:0);
+                    });
+                }catch(Exception e){
+                    for(File file:added)file.delete();
+                    runOnUiThread(()->{finishWork();toast("Gagal membuka hasil pindai");});
+                }
+            });
+            return;
+        }
         if(code==5||code==Cards.REQUEST){
             if(result!=RESULT_OK)hideProcessing();
             else processing("Merapikan tepi…");

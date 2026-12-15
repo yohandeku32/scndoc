@@ -6,6 +6,10 @@ A free document scanner and PDF toolbox for Android 9+. Scan a stack of pages, c
 
 [Download APK](https://github.com/yohandeku32/scndoc/releases/latest/download/scndoc.apk) · [Release notes](https://github.com/yohandeku32/scndoc/releases) · [Build from source](docs/BUILD.md)
 
+## Smart Camera
+
+Tap **Pindai** and allow camera access. The outline follows the document. Hold still for about a second or use the shutter at any time. Tap **Otomatis** to switch to manual capture. Review the corners and any focus warning, then tap **+ Halaman** for another page or **Selesai** to edit. Blank and low-contrast pages may need manual capture.
+
 ## Scan and edit
 
 - **Capture** documents with automatic edge detection and perspective correction, or import PDF, JPG, and PNG files.
@@ -27,6 +31,7 @@ Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a
 
 | Version | Highlights |
 | --- | --- |
+| 1.2 | Added a CameraX viewfinder, live edge guidance, automatic capture and a blur warning. |
 | 1.1.1 | Added a Tools tab and a scrollable editor toolbar with a dedicated eraser. |
 | 1.1 | Added A4 card layouts, a local eraser, and better edge detection around glare. |
 | 1.0.5 | Simplified scanning and PDF Toolbox menus. |

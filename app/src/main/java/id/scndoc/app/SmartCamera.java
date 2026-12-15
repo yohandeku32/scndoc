@@ -1,0 +1,319 @@
+package id.scndoc.app;
+
+import android.Manifest;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.*;
+import android.widget.*;
+import androidx.activity.ComponentActivity;
+import androidx.camera.core.*;
+import androidx.camera.view.CameraController;
+import androidx.camera.view.LifecycleCameraController;
+import androidx.camera.view.PreviewView;
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.concurrent.*;
+
+public final class SmartCamera extends ComponentActivity {
+    static final int REQUEST=720, FALLBACK=RESULT_FIRST_USER;
+    final ExecutorService worker=Executors.newSingleThreadExecutor();
+    final ArrayList<String> pages=new ArrayList<>();
+    final FocusGuide guide=new FocusGuide();
+    LifecycleCameraController camera;
+    PreviewView preview;
+    LinearLayout root;
+    FrameLayout stage;
+    Outline outline;
+    TextView hint,mode,done,light,title;
+    View shutter,controls;
+    boolean auto,torch,started,delivered,foreground;
+    volatile boolean working,review;
+    long lastSample,holdUntil;
+    int limit,edge;
+    Markup crop;
+    File raw;
+
+    int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
+    GradientDrawable shape(int color,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
+    }
+    TextView label(String text,int sp){
+        TextView v=new TextView(this);v.setText(text);v.setTextSize(sp);v.setTextColor(Color.WHITE);
+        v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.create("sans-serif-medium",0));return v;
+    }
+    TextView button(LinearLayout row,String text,Runnable task){
+        TextView b=label(text,15);b.setOnClickListener(v->{if(!working)task.run();});
+        row.addView(b,new LinearLayout.LayoutParams(0,dp(52),1));return b;
+    }
+    LinearLayout bar(){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
+        row.setPadding(dp(8),dp(5),dp(8),dp(5));root.addView(row,-1,-2);return row;
+    }
+    @Override public void onCreate(Bundle saved){
+        super.onCreate(saved);
+        getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){back();}
+        });
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        limit=getIntent().getIntExtra("limit",0);
+        edge=getIntent().getIntExtra("edge",3000);
+        auto=getPreferences(0).getBoolean("auto",true);
+        if(saved!=null){
+            ArrayList<String> list=saved.getStringArrayList("pages");
+            if(list!=null)pages.addAll(list);
+        }
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xff101214);root.setFitsSystemWindows(true);
+        LinearLayout top=bar();
+        button(top,"Kembali",this::back);
+        title=button(top,limit>0?"Kartu":"Dokumen",()->{});title.setClickable(false);
+        light=button(top,"Lampu",this::toggleLight);
+        stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
+        preview=new PreviewView(this);
+        preview.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
+        preview.setScaleType(PreviewView.ScaleType.FILL_CENTER);
+        stage.addView(preview,-1,-1);
+        outline=new Outline();stage.addView(outline,-1,-1);
+        hint=label("Menyiapkan kamera…",14);
+        hint.setPadding(dp(16),dp(9),dp(16),dp(9));hint.setBackground(shape(0xd9222528,24));
+        FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
+        badge.bottomMargin=dp(18);stage.addView(hint,badge);
+        LinearLayout bottom=bar();controls=bottom;
+        bottom.setPadding(dp(8),dp(16),dp(8),dp(20));
+        mode=button(bottom,"",()->{
+            auto=!auto;getPreferences(0).edit().putBoolean("auto",auto).apply();
+            guide.reset();updateButtons();
+        });
+        shutter=new View(this);shutter.setContentDescription("Ambil foto");
+        GradientDrawable circle=shape(Color.WHITE,40);circle.setStroke(dp(4),0xff8bf2ce);
+        shutter.setBackground(circle);shutter.setOnClickListener(v->capture());
+        bottom.addView(shutter,dp(70),dp(70));
+        done=button(bottom,"Selesai",this::finishPages);
+        updateButtons();setContentView(root);
+        if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)startCamera();
+        else requestPermissions(new String[]{Manifest.permission.CAMERA},31);
+    }
+    @Override public void onSaveInstanceState(Bundle state){
+        state.putStringArrayList("pages",pages);super.onSaveInstanceState(state);
+    }
+    @Override public void onRequestPermissionsResult(int id,String[] permissions,int[] result){
+        super.onRequestPermissionsResult(id,permissions,result);
+        if(id!=31)return;
+        if(result.length>0&&result[0]==PackageManager.PERMISSION_GRANTED)startCamera();
+        else fallback();
+    }
+    void fallback(){
+        if(isFinishing()||isDestroyed())return;
+        if(!pages.isEmpty()){finishPages();return;}
+        setResult(FALLBACK);finish();
+    }
+    void startCamera(){
+        try{
+            camera=new LifecycleCameraController(this);
+            camera.setEnabledUseCases(CameraController.IMAGE_ANALYSIS|CameraController.IMAGE_CAPTURE);
+            camera.setImageCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY);
+            camera.setImageAnalysisAnalyzer(worker,this::analyze);
+            preview.setController(camera);
+            camera.bindToLifecycle(this);
+            camera.getInitializationFuture().addListener(()->{
+                if(isFinishing()||isDestroyed())return;
+                try{
+                    camera.getInitializationFuture().get();
+                    started=true;
+                    light.setVisibility(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit()?View.VISIBLE:View.INVISIBLE);
+                }catch(Exception e){fallback();}
+            },getMainExecutor());
+        }catch(Exception e){fallback();}
+    }
+    void toggleLight(){
+        if(!started||review)return;
+        torch=!torch;camera.enableTorch(torch);
+        light.setTextColor(torch?0xff8bf2ce:Color.WHITE);guide.reset();
+    }
+    void updateButtons(){
+        mode.setText(auto?"Otomatis":"Manual");
+        mode.setTextColor(auto?0xff8bf2ce:Color.WHITE);
+        done.setText(pages.isEmpty()?"Selesai":"Selesai ("+pages.size()+")");
+        done.setEnabled(!pages.isEmpty());done.setAlpha(pages.isEmpty()?.38f:1);
+        title.setText(limit==0?"Dokumen":limit==1||!pages.isEmpty()?"Belakang":"Depan");
+    }
+
+    void analyze(ImageProxy frame){
+        try{
+            long now=SystemClock.elapsedRealtime();
+            if(working||review||now-lastSample<115)return;
+            lastSample=now;
+            Rect r=frame.getCropRect();
+            int step=Math.max(1,Math.max(r.width(),r.height())/320);
+            int w=r.width()/step,h=r.height()/step;
+            if(w<20||h<20)return;
+            ImageProxy.PlaneProxy plane=frame.getPlanes()[0];
+            ByteBuffer buf=plane.getBuffer();
+            int[] y=new int[w*h];long sum=0;
+            for(int j=0;j<h;j++){
+                int offset=(r.top+j*step)*plane.getRowStride()+r.left*plane.getPixelStride();
+                for(int i=0;i<w;i++){
+                    int v=buf.get(offset+i*step*plane.getPixelStride())&255;
+                    y[j*w+i]=v;sum+=v;
+                }
+            }
+            float[] q=PaperRegion.find(y.clone(),w,h);
+            float detail=q==null?0:FocusGuide.detail(y,w,h,q);
+            float[] corners=FocusGuide.rotate(q,frame.getImageInfo().getRotationDegrees());
+            int brightness=(int)(sum/y.length);
+            runOnUiThread(()->{
+                if(!foreground||working||review||!started||isFinishing()||now<holdUntil||
+                        SystemClock.elapsedRealtime()-now>350)return;
+                String message=guide.update(corners,brightness,detail,now);
+                outline.points=corners;outline.invalidate();
+                hint.setText(auto?message:FocusGuide.HOLD.equals(message)?"Siap":message);
+                if(auto&&guide.progress>=1)capture();
+            });
+        }finally{frame.close();}
+    }
+    final class Outline extends View {
+        float[] points;
+        final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+        Outline(){super(SmartCamera.this);pen.setStrokeWidth(dp(2));pen.setStrokeJoin(Paint.Join.ROUND);}
+        @Override protected void onDraw(Canvas c){
+            if(points==null)return;
+            Path p=new Path();
+            for(int i=0;i<8;i+=2){
+                float x=points[i]*getWidth(),y=points[i+1]*getHeight();
+                if(i==0)p.moveTo(x,y);else p.lineTo(x,y);
+            }
+            p.close();pen.setStyle(Paint.Style.FILL);pen.setColor(0x146efac4);c.drawPath(p,pen);
+            pen.setStyle(Paint.Style.STROKE);pen.setColor(guide.progress>0?0xff80ffcf:Color.WHITE);c.drawPath(p,pen);
+            if(auto&&guide.progress>0){
+                float x=getWidth()/2f,r=dp(22),y=getHeight()/2f;
+                c.drawArc(x-r,y-r,x+r,y+r,-90,360*guide.progress,false,pen);
+            }
+        }
+    }
+
+    void capture(){
+        if(!started||working||review||!foreground)return;
+        working=true;guide.reset();hint.setText("Memotret…");
+        shutter.setAlpha(.4f);
+        try{
+            raw=File.createTempFile("capture-",".jpg",getCacheDir());
+            File file=raw;
+            camera.takePicture(new ImageCapture.OutputFileOptions.Builder(file).build(),getMainExecutor(),
+                new ImageCapture.OnImageSavedCallback(){
+                    @Override public void onError(ImageCaptureException e){retry();}
+                    @Override public void onImageSaved(ImageCapture.OutputFileResults result){
+                        if(isDestroyed()||isFinishing()){file.delete();return;}
+                        worker.execute(()->decode(file));
+                    }
+                });
+        }catch(Exception e){retry();}
+    }
+    void retry(){
+        if(raw!=null)raw.delete();
+        working=false;shutter.setAlpha(1);holdUntil=SystemClock.elapsedRealtime()+1800;
+        hint.setText("Gagal memotret. Coba lagi.");
+    }
+    void decode(File file){
+        try{
+            Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(file),(decoder,info,src)->{
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                int w=info.getSize().getWidth(),h=info.getSize().getHeight();
+                float k=Math.min(1f,edge/(float)Math.max(w,h));
+                decoder.setTargetSize(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));
+            });
+            float k=Math.min(1f,720f/Math.max(b.getWidth(),b.getHeight()));
+            int w=Math.max(1,Math.round(b.getWidth()*k)),h=Math.max(1,Math.round(b.getHeight()*k));
+            Bitmap sample=Bitmap.createScaledBitmap(b,w,h,true);
+            int[] y=new int[w*h];sample.getPixels(y,0,w,0,0,w,h);
+            if(sample!=b)sample.recycle();
+            for(int i=0;i<y.length;i++)y[i]=Color.green(y[i]);
+            float[] detected=PaperRegion.find(y.clone(),w,h);
+            float[] q=detected==null?new float[]{0,0,1,0,1,1,0,1}:detected;
+            boolean soft=FocusGuide.detail(y,w,h,q)<.007f;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing()){b.recycle();return;}
+                review=true;working=false;
+                if(torch){torch=false;camera.enableTorch(false);light.setTextColor(Color.WHITE);}
+                light.setVisibility(View.INVISIBLE);
+                outline.setVisibility(View.GONE);
+                crop=new Markup(this,b,true);crop.corners=q;
+                stage.addView(crop,stage.indexOfChild(hint),new FrameLayout.LayoutParams(-1,-1));
+                // Keep the crop handles unobstructed.
+                hint.setVisibility(View.GONE);
+                title.setText(soft?"Cek fokus":"Potong");
+                controls.setVisibility(View.GONE);
+                TextView guideText=label(soft?"Foto mungkin buram. Periksa sebelum lanjut.":"Sesuaikan sudut kertas",14);
+                guideText.setTextColor(soft?0xffffd17a:Color.WHITE);
+                root.addView(guideText,-1,dp(38));
+                LinearLayout actions=bar();
+                button(actions,"Ulang",this::retake);
+                if(limit==0||pages.size()+1<limit)button(actions,limit>0?"Belakang":"+ Halaman",()->save(false));
+                TextView use=button(actions,"Selesai",()->save(true));
+                use.setBackground(shape(0xff8bf2ce,26));use.setTextColor(0xff10251f);
+            });
+        }catch(Exception e){runOnUiThread(this::retry);}
+        finally{file.delete();}
+    }
+    void save(boolean finishAfter){
+        if(!Paper.valid(crop.corners)){toast("Periksa keempat sudut");return;}
+        working=true;crop.setEnabled(false);title.setText("Menyimpan…");
+        float[] q=crop.corners.clone();
+        Bitmap b=crop.page;
+        worker.execute(()->{
+            File out=null;
+            try{
+                Bitmap bitmap=Markup.rectify(b,q);
+                try{
+                    out=File.createTempFile("smart-",".png",getCacheDir());
+                    try(FileOutputStream stream=new FileOutputStream(out)){
+                        if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,stream))throw new IOException();
+                    }
+                }finally{if(bitmap!=b)bitmap.recycle();}
+                File saved=out;
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing()){saved.delete();return;}
+                    pages.add(saved.getName());working=false;
+                    if(finishAfter)finishPages();else retake();
+                });
+            }catch(Exception e){
+                if(out!=null)out.delete();
+                runOnUiThread(()->{working=false;crop.setEnabled(true);title.setText("Potong");toast("Gagal menyimpan halaman");});
+            }
+        });
+    }
+    void retake(){
+        if(!review||working)return;
+        stage.removeView(crop);crop=null;
+        root.removeViews(root.indexOfChild(controls)+1,2);
+        controls.setVisibility(View.VISIBLE);hint.setVisibility(View.VISIBLE);
+        hint.setText("Arahkan ke halaman berikutnya");
+        if(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit())light.setVisibility(View.VISIBLE);
+        outline.points=null;outline.setVisibility(View.VISIBLE);shutter.setAlpha(1);
+        guide.reset();updateButtons();holdUntil=SystemClock.elapsedRealtime()+1500;review=false;
+    }
+    void finishPages(){
+        if(pages.isEmpty())return;
+        delivered=true;
+        setResult(RESULT_OK,new Intent().putStringArrayListExtra("pages",pages));
+        finish();
+    }
+    void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    void back(){
+        if(working)return;
+        if(review)retake();else if(!pages.isEmpty())finishPages();else finish();
+    }
+    @Override protected void onResume(){super.onResume();foreground=true;guide.reset();}
+    @Override protected void onPause(){foreground=false;super.onPause();}
+    @Override protected void onDestroy(){
+        if(camera!=null){camera.clearImageAnalysisAnalyzer();camera.unbind();}
+        worker.shutdown();
+        if(raw!=null)raw.delete();
+        if(isFinishing()&&!delivered)for(String name:pages)new File(getCacheDir(),name).delete();
+        super.onDestroy();
+    }
+}
