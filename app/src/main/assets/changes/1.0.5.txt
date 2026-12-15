@@ -1,0 +1,3 @@
+• Beranda lebih ringkas. Pilih Pindai untuk membuka pemindai atau Impor untuk mengedit berkas.
+• Tambah halaman tersedia di editor. Kamera HP hanya ditawarkan jika pemindai tidak tersedia.
+• PDF Toolbox kini memuat empat pilihan. Rentang halaman, kompresi, kata sandi, nomor halaman, dan watermark tersedia di Ekspor PDF.

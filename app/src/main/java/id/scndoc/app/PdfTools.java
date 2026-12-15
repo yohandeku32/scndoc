@@ -31,20 +31,15 @@ final class PdfTools {
     }
     void menu(){
         Panel p=new Panel(a,"PDF Toolbox",R.drawable.ic_toolbox,0xff5437a5,false);
-        if(a.pages.isEmpty())p.note("Pilih alat, lalu buka PDF atau gambar. Untuk menggabungkan, pilih beberapa berkas sekaligus.");
         p.row("Gabungkan berkas",R.drawable.ic_add,a.teal,()->choose(MERGE));
         p.row("Urutkan halaman",R.drawable.ic_grid,a.teal,()->choose(ORDER));
-        p.row("Ambil halaman tertentu",R.drawable.ic_doc,Panel.GREEN,()->choose(EXPORT));
-        p.row("Pisahkan menjadi beberapa PDF",R.drawable.ic_convert,Panel.GREEN,()->choose(SPLIT));
-        p.row("Kompres dan kunci PDF",R.drawable.ic_effects,Panel.GREEN,()->choose(EXPORT));
-        p.row("Nomor halaman dan watermark",R.drawable.ic_pen,Panel.GREEN,()->choose(EXPORT));
-        p.note("Ekspor memakai gambar halaman. Teks PDF asli tidak dapat dicari setelah ekspor.");
+        p.row("Pisahkan PDF",R.drawable.ic_convert,Panel.GREEN,()->choose(SPLIT));
+        p.row("Ekspor PDF",R.drawable.ic_doc,Panel.GREEN,()->choose(EXPORT));
         p.show();
     }
     void order(){
         if(a.pages.size()<2){a.toast("Tambahkan satu halaman lagi");return;}
         Panel p=new Panel(a,"Urutkan halaman",R.drawable.ic_grid,a.teal,false);
-        p.note("Tahan dan geser halaman, atau gunakan panah.");
         ArrayList<File> draft=new ArrayList<>(a.pages);
         LinearLayout list=a.column();p.content.addView(list,-1,-2);
         class Sorter {
@@ -92,9 +87,8 @@ final class PdfTools {
     void options(int initial){
         Panel p=new Panel(a,"Ekspor PDF",R.drawable.ic_convert,Panel.GREEN,false);
         Panel.Choice mode=p.choose("Hasil",new String[]{"Satu PDF","Pisah ke ZIP"},initial);
-        p.title("Halaman");
+        p.title("Halaman ("+a.pages.size()+")");
         EditText range=p.input("Semua atau 1-3, 5",false);
-        p.note("Tersedia "+a.pages.size()+" halaman. Mode pisah menghasilkan satu PDF per halaman.");
         Panel.Choice paper=p.choose("Kertas",new String[]{"Asli","A4","F4"},a.paper);
         Panel.Choice numbers=p.choose("Nomor halaman",new String[]{"Tanpa","Bawah"},0);
         p.title("Watermark");
@@ -107,8 +101,9 @@ final class PdfTools {
         EditText pass=p.input("Kata sandi opsional",false);
         pass.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pass.setSaveEnabled(false);
-        p.note("Kunci hanya berlaku untuk PDF yang diekspor. Salinan di riwayat tetap dapat dibuka.");
+        p.note("Kata sandi hanya melindungi hasil ekspor.");
         TextView error=a.text("",14,Panel.RED);p.content.addView(error,-1,-2);
+        p.note("Teks asli PDF tidak bisa dicari setelah ekspor.");
         p.action("Siapkan file",true,()->{
             ArrayList<File> files=new ArrayList<>();
             try{for(int i:PageRange.parse(range.getText().toString(),a.pages.size()))files.add(a.pages.get(i));}

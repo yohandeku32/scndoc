@@ -200,17 +200,21 @@ public class MainActivity extends Activity {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),1);
         }catch(Exception e){toast("Kamera tidak tersedia");}
     }
+    void scannerUnavailable(){
+        new Panel(this,"Pemindai belum tersedia",R.drawable.ic_camera,teal,true)
+            .confirm("Gunakan kamera HP untuk mengambil foto?","Buka kamera",this::camera);
+    }
     void scan(){
         GmsDocumentScannerOptions options=new GmsDocumentScannerOptions.Builder()
-            .setGalleryImportAllowed(true).setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+            .setGalleryImportAllowed(false).setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE).build();
         busy=true;status.setVisibility(View.VISIBLE);status.setText("Menyiapkan pemindai…");
         GmsDocumentScanning.getClient(options).getStartScanIntent(this)
           .addOnSuccessListener(this,sender->{
               if(returnRequested){finishWork();return;}busy=false;label();
               try{processing("Menyiapkan halaman…");startIntentSenderForResult(sender,5,null,0,0,0);}
-              catch(Exception e){hideProcessing();camera();}
-          }).addOnFailureListener(this,e->{if(returnRequested){finishWork();return;}busy=false;label();toast("Modul belum siap. Membuka kamera biasa.");camera();});
+              catch(Exception e){hideProcessing();scannerUnavailable();}
+          }).addOnFailureListener(this,e->{if(returnRequested){finishWork();return;}busy=false;label();scannerUnavailable();});
     }
     final PdfTools pdfTools=new PdfTools(this);
     final Signatures signatures=new Signatures(this);
@@ -442,7 +446,6 @@ public class MainActivity extends Activity {
         }),46,1.2f);
         dialog.setContentView(body);dialog.show();live.select(live.mode);
     }
-    void newDocument(){homeScreen();}
     String activeId;
     long activeTime;
     SharedPreferences history;
@@ -584,12 +587,10 @@ public class MainActivity extends Activity {
             }
         }
         Menu menu=new Menu();
-        if(editing)menu.row(R.drawable.ic_add,"Dokumen baru",this::newDocument);
         if(editing)menu.row(R.drawable.ic_toolbox,"PDF Toolbox",pdfTools::menu);
-        menu.row(R.drawable.ic_camera,"Kamera biasa",this::camera);
         menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
         menu.divider();
-        if(editing)menu.row(R.drawable.ic_delete,"Hapus halaman aktif",this::remove);
+        if(editing)menu.row(R.drawable.ic_delete,"Hapus halaman",this::remove);
         else{
             menu.row(R.drawable.ic_download,"Periksa pembaruan",()->updates.check(true));
             menu.row(R.drawable.ic_history,"Riwayat versi",updates::history);
@@ -667,7 +668,7 @@ public class MainActivity extends Activity {
         shortcuts.addView(greeting,-1,-2);
         LinearLayout first=line(shortcuts),second=line(shortcuts);
         tile(first,"Pindai",R.drawable.ic_scan,0xffddf4fa,this::scan);
-        tile(first,"Edit",R.drawable.ic_pen,0xfff8f8f8,this::pick);
+        tile(first,"Impor",R.drawable.ic_import_doc,0xfff8f8f8,this::pick);
         tile(second,"Konversi",R.drawable.ic_convert,0xffe0f6df,()->pick(6));
         tile(second,"Folder",R.drawable.ic_folder,0xfffff4bd,this::folders);
         LinearLayout toolbox=new LinearLayout(this);
@@ -712,10 +713,8 @@ public class MainActivity extends Activity {
         actions.addView(pill,-2,-2);
         startTab=action(pill,R.drawable.ic_grid,"Beranda",()->tab(false));
         filesTab=action(pill,R.drawable.ic_doc,"Dokumen tersimpan",()->tab(true));
-        actions.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        ImageView plus=icon(R.drawable.ic_add,Color.WHITE);
-        plus.setContentDescription("Tambah halaman");clickable(plus,this::addPage,Color.BLACK,32);
-        actions.addView(plus,dp(60),dp(60));tab(false);
+        actions.setGravity(Gravity.CENTER);
+        tab(false);
     }
     void recentFiles(){
         worker.execute(()->{
@@ -780,7 +779,6 @@ public class MainActivity extends Activity {
         LinearLayout pair=line(p.content);
         tile(pair,"Pindai",R.drawable.ic_scan,0xffddf4fa,()->{p.close();scan();});
         tile(pair,"Impor",R.drawable.ic_import_doc,0xffe0f6df,()->{p.close();pick();});
-        p.row("Kamera biasa",R.drawable.ic_camera,secondary,this::camera);
         p.show();
     }
     final Updates updates=new Updates(this);
@@ -1003,7 +1001,6 @@ public class MainActivity extends Activity {
     void exportMenu(){exportMenu(null);}
     void exportMenu(File dir){
         Panel p=new Panel(this,"Ekspor",R.drawable.ic_convert,Panel.GREEN,false);
-        if(dir==null)p.row("PDF Toolbox",R.drawable.ic_toolbox,Panel.GREEN,pdfTools::menu);
         Panel.Choice format=p.choose("Format",dir==null?new String[]{"PDF","JPG"}:new String[]{"PDF"},0);
         TextView info=text("",14,secondary);p.content.addView(info,-1,-2);
         Panel.Choice size=p.choose("Ukuran kertas",new String[]{"Asli","A4","F4"},paper);
