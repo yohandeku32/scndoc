@@ -83,7 +83,13 @@ class Markup extends View {
             Bitmap out=page.copy(Bitmap.Config.ARGB_8888,true);
             Canvas c=new Canvas(out);c.scale(w,w);c.drawPath(strokes,pen);return out;
         }
-        float[] src=corners.clone();
+        float scale=Math.min(1f,1200f/Math.max(w,h));
+        int sw=Math.max(1,Math.round(w*scale)),sh=Math.max(1,Math.round(h*scale));
+        Bitmap sample=Bitmap.createScaledBitmap(page,sw,sh,true);
+        int[] pixels=new int[sw*sh];
+        sample.getPixels(pixels,0,sw,0,0,sw,sh);
+        if(sample!=page)sample.recycle();
+        float[] src=EdgeFit.refine(pixels,sw,sh,corners.clone());
         for(int i=0;i<8;i++)src[i]*=i%2==0?w:h;
         int a=Math.max(distance(src,0,2),distance(src,4,6));
         int b=Math.max(distance(src,2,4),distance(src,6,0));
