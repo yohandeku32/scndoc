@@ -1,0 +1,3 @@
+• Garis bantu lebih stabil saat kamera diam.
+• Perubahan sudut yang mendadak diperiksa ulang sebelum garis berpindah.
+• Jika tepi kertas hilang sesaat, garis tidak langsung berkedip dan pemotretan otomatis dijeda.

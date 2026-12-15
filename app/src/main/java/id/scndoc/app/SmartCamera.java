@@ -23,6 +23,7 @@ public final class SmartCamera extends ComponentActivity {
     static final int REQUEST=720, FALLBACK=RESULT_FIRST_USER;
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     final ArrayList<String> pages=new ArrayList<>();
+    final OutlineTracker tracker=new OutlineTracker();
     final FocusGuide guide=new FocusGuide();
     LifecycleCameraController camera;
     PreviewView preview;
@@ -178,7 +179,7 @@ public final class SmartCamera extends ComponentActivity {
         sheet.setContentView(list);
         sheet.setCanceledOnTouchOutside(true);
         sheet.setOnDismissListener(dialog->{
-            choosing=false;guide.reset();holdUntil=SystemClock.elapsedRealtime()+500;
+            choosing=false;guide.reset();tracker.reset();holdUntil=SystemClock.elapsedRealtime()+500;
         });
         Window window=sheet.getWindow();
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -189,7 +190,7 @@ public final class SmartCamera extends ComponentActivity {
     void toggleLight(){
         if(!started||review)return;
         torch=!torch;camera.enableTorch(torch);
-        light.setTextColor(torch?0xff8bf2ce:Color.WHITE);guide.reset();
+        light.setTextColor(torch?0xff8bf2ce:Color.WHITE);guide.reset();tracker.reset();
     }
     void updateButtons(){
         mode.setText(auto?"Otomatis":"Manual");
@@ -214,7 +215,12 @@ public final class SmartCamera extends ComponentActivity {
             for(int j=0;j<h;j++){
                 int offset=(r.top+j*step)*plane.getRowStride()+r.left*plane.getPixelStride();
                 for(int i=0;i<w;i++){
-                    int v=buf.get(offset+i*step*plane.getPixelStride())&255;
+                    int pos=offset+i*step*plane.getPixelStride();
+                    int v=buf.get(pos)&255;
+                    if(step>=2){
+                        int dx=plane.getPixelStride(),dy=plane.getRowStride();
+                        v=(v+(buf.get(pos+dx)&255)+(buf.get(pos+dy)&255)+(buf.get(pos+dx+dy)&255)+2)/4;
+                    }
                     y[j*w+i]=v;sum+=v;
                 }
             }
@@ -225,8 +231,9 @@ public final class SmartCamera extends ComponentActivity {
             runOnUiThread(()->{
                 if(!foreground||working||review||choosing||!started||isFinishing()||now<holdUntil||
                         SystemClock.elapsedRealtime()-now>350)return;
-                String message=guide.update(corners,brightness,detail,now);
-                outline.points=corners;outline.invalidate();
+                outline.points=tracker.update(corners,now);
+                String message=guide.update(tracker.observation,brightness,detail,now);
+                outline.invalidate();
                 hint.setText(auto?message:FocusGuide.HOLD.equals(message)?"Siap":message);
                 if(auto&&guide.progress>=1)capture();
             });
@@ -351,7 +358,7 @@ public final class SmartCamera extends ComponentActivity {
         controls.setVisibility(View.VISIBLE);hint.setVisibility(View.VISIBLE);
         hint.setText("Arahkan ke halaman berikutnya");
         if(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit())light.setVisibility(View.VISIBLE);
-        outline.points=null;outline.setVisibility(View.VISIBLE);shutter.setAlpha(1);
+        tracker.reset();outline.points=null;outline.setVisibility(View.VISIBLE);shutter.setAlpha(1);
         guide.reset();updateButtons();holdUntil=SystemClock.elapsedRealtime()+1500;review=false;
     }
     void finishPages(){
@@ -365,7 +372,7 @@ public final class SmartCamera extends ComponentActivity {
         if(working)return;
         if(review)retake();else if(!pages.isEmpty())finishPages();else finish();
     }
-    @Override protected void onResume(){super.onResume();foreground=true;guide.reset();}
+    @Override protected void onResume(){super.onResume();foreground=true;guide.reset();tracker.reset();outline.points=null;outline.invalidate();}
     @Override protected void onPause(){foreground=false;super.onPause();}
     @Override protected void onDestroy(){
         if(camera!=null){camera.clearImageAnalysisAnalyzer();camera.unbind();}
