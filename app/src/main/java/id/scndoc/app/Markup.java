@@ -83,22 +83,42 @@ class Markup extends View {
             Bitmap out=page.copy(Bitmap.Config.ARGB_8888,true);
             Canvas c=new Canvas(out);c.scale(w,w);c.drawPath(strokes,pen);return out;
         }
+        return rectify(page,corners.clone());
+    }
+    static Bitmap rectify(Bitmap page,float[] corners){
+        int w=page.getWidth(),h=page.getHeight();
         float scale=Math.min(1f,1200f/Math.max(w,h));
         int sw=Math.max(1,Math.round(w*scale)),sh=Math.max(1,Math.round(h*scale));
         Bitmap sample=Bitmap.createScaledBitmap(page,sw,sh,true);
         int[] pixels=new int[sw*sh];
         sample.getPixels(pixels,0,sw,0,0,sw,sh);
-        if(sample!=page)sample.recycle();
+
         float[] src=EdgeFit.refine(pixels,sw,sh,corners.clone());
         for(int i=0;i<8;i++)src[i]*=i%2==0?w:h;
         int a=Math.max(distance(src,0,2),distance(src,4,6));
         int b=Math.max(distance(src,2,4),distance(src,6,0));
         Matrix m=new Matrix();
         if(!m.setPolyToPoly(src,0,new float[]{0,0,a,0,a,b,0,b},0,4))throw new IllegalArgumentException();
+        // Check residual borders on a small rectified preview. Only warp the original once.
+        int pw=Math.max(1,Math.round(a*scale)),ph=Math.max(1,Math.round(b*scale));
+        Matrix check=new Matrix(m);
+        check.preScale((float)w/sw,(float)h/sh);
+        check.postScale((float)pw/a,(float)ph/b);
+        Bitmap proof=Bitmap.createBitmap(pw,ph,Bitmap.Config.ARGB_8888);
+        new Canvas(proof).drawBitmap(sample,check,new Paint(Paint.FILTER_BITMAP_FLAG));
+        if(sample!=page)sample.recycle();
+        if(pixels.length<pw*ph)pixels=new int[pw*ph];
+        proof.getPixels(pixels,0,pw,0,0,pw,ph);
+        proof.recycle();
+        int[] trim=EdgeFit.border(pixels,pw,ph);
+        int left=Math.round(trim[0]*(float)a/pw),top=Math.round(trim[1]*(float)b/ph);
+        a-=left+Math.round(trim[2]*(float)a/pw);
+        b-=top+Math.round(trim[3]*(float)b/ph);
+        m.postTranslate(-left,-top);
         Bitmap out=Bitmap.createBitmap(a,b,Bitmap.Config.ARGB_8888);
         out.eraseColor(Color.WHITE);new Canvas(out).drawBitmap(page,m,new Paint(Paint.FILTER_BITMAP_FLAG));return out;
     }
-    int distance(float[] q,int i,int j){
+    static int distance(float[] q,int i,int j){
         return Math.max(1,(int)Math.round(Math.hypot(q[i]-q[j],q[i+1]-q[j+1])));
     }
 }

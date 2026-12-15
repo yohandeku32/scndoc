@@ -130,6 +130,30 @@ public class MainActivity extends Activity {
     TextView status;
     int index;
     boolean busy;
+    LinearLayout processing;
+    TextView processingTitle;
+
+    void processing(String title){
+        if(processing==null){
+            processing=column();
+            processing.setGravity(Gravity.CENTER);
+            processing.setClickable(true);
+            processing.setBackgroundColor(mist);
+            processingTitle=text(title,18,ink);
+            processingTitle.setGravity(Gravity.CENTER);
+            processing.addView(processingTitle,-1,dp(52));
+            ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            bar.setIndeterminate(true);
+            bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(teal));
+            processing.addView(bar,dp(192),dp(12));
+            addContentView(processing,new ViewGroup.LayoutParams(-1,-1));
+        }
+        processingTitle.setText(title);
+        processing.setVisibility(View.VISIBLE);
+    }
+    void hideProcessing(){
+        if(processing!=null)processing.setVisibility(View.GONE);
+    }
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     final int ink=0xff131820, teal=0xff2455ea, mist=0xffffffff;
     LinearLayout home,editor;
@@ -184,8 +208,8 @@ public class MainActivity extends Activity {
         GmsDocumentScanning.getClient(options).getStartScanIntent(this)
           .addOnSuccessListener(this,sender->{
               if(returnRequested){finishWork();return;}busy=false;label();
-              try{startIntentSenderForResult(sender,5,null,0,0,0);}
-              catch(Exception e){camera();}
+              try{processing("Menyiapkan halaman…");startIntentSenderForResult(sender,5,null,0,0,0);}
+              catch(Exception e){hideProcessing();camera();}
           }).addOnFailureListener(this,e->{if(returnRequested){finishWork();return;}busy=false;label();toast("Modul belum siap. Membuka kamera biasa.");camera();});
     }
     final PdfTools pdfTools=new PdfTools(this);
@@ -475,6 +499,7 @@ public class MainActivity extends Activity {
             android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);
     }
     void finishWork(){
+        hideProcessing();
         busy=false;
         if(returnRequested)homeScreen();
     }
@@ -878,6 +903,7 @@ public class MainActivity extends Activity {
             if(crop&&!Paper.valid(m.corners)){toast("Periksa posisi sudut");return;}
             if(!crop&&m.strokes.isEmpty()){toast("Tulis tanda tangan dulu");return;}
             File sourcePage=current();
+            if(crop)processing("Merapikan tepi…");
             d.dismiss();busy=true;
             worker.execute(()->{
                 ArrayList<File> output=new ArrayList<>();
@@ -1041,10 +1067,10 @@ public class MainActivity extends Activity {
     void show(){
         remember();
         releaseUnused(pages.isEmpty());
-        if(returnRequested){busy=false;homeScreen();return;}
+        if(returnRequested){hideProcessing();busy=false;homeScreen();return;}
         label();
         File f=current();
-        if(f==null){shown=null;preview.setImageDrawable(null);return;}
+        if(f==null){hideProcessing();busy=false;shown=null;preview.setImageDrawable(null);return;}
         busy=true;
         worker.execute(()->{
             Bitmap b=render(f);
@@ -1126,6 +1152,9 @@ public class MainActivity extends Activity {
         }finally{b.recycle();}
     }
     void read(Uri uri,ArrayList<File> added)throws IOException{
+        read(uri,added,false);
+    }
+    void read(Uri uri,ArrayList<File> added,boolean scanned)throws IOException{
         if(("file".equals(uri.getScheme())&&uri.getPath().endsWith(".pdf"))||"application/pdf".equals(getContentResolver().getType(uri))){
             try(PdfRenderer pdf=new PdfRenderer(getContentResolver().openFileDescriptor(uri,"r"))){
                 for(int i=0;i<pdf.getPageCount();i++){
@@ -1145,6 +1174,11 @@ public class MainActivity extends Activity {
                 double scale=Math.min(1,(double)EDGES[pref("resolution",2)]/Math.max(w,h));
                 decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));
             });
+            if(scanned){
+                Bitmap clean=Markup.rectify(b,new float[]{0,0,1,0,1,1,0,1});
+                if(clean!=b)b.recycle();
+                b=clean;
+            }
             append(b,added);
         }
     }
@@ -1218,6 +1252,10 @@ public class MainActivity extends Activity {
         if(code==701){updates.permissionResult();return;}
         if(code==810){pdfTools.deliver(result,data);return;}
         if(code==811){if(result==RESULT_OK)signatures.imported(data);return;}
+        if(code==5){
+            if(result!=RESULT_OK)hideProcessing();
+            else processing("Merapikan tepi…");
+        }
         if(result!=RESULT_OK||code<1||code>PdfTools.MERGE)return;
         busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?"Menambahkan halaman…":"Menyimpan…");
         worker.execute(()->{
@@ -1227,7 +1265,11 @@ public class MainActivity extends Activity {
                 if(code==5){
                     GmsDocumentScanningResult scan=GmsDocumentScanningResult.fromActivityResultIntent(data);
                     if(scan==null||scan.getPages()==null)throw new IOException();
-                    for(GmsDocumentScanningResult.Page page:scan.getPages())read(page.getImageUri(),added);
+                    for(GmsDocumentScanningResult.Page page:scan.getPages()){
+                        String title="Memproses halaman "+(added.size()+1)+" dari "+scan.getPages().size();
+                        runOnUiThread(()->processing(title));
+                        read(page.getImageUri(),added,true);
+                    }
                 }else if(code==1)read(Capture.URI,added);
                 else if(code==2||code>=6){
                     ClipData clip=data.getClipData();

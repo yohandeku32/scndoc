@@ -1,0 +1,3 @@
+• Tepi kertas diperiksa sejak pemindaian pertama, termasuk sisa latar di sudut.
+• Setelah scan, progress bar tampil sampai editor siap.
+• Crop manual juga memeriksa sisa tepi tanpa menambahkan efek warna.

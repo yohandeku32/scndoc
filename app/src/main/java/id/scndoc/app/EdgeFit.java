@@ -90,8 +90,42 @@ final class EdgeFit {
         return result;
     }
 
+    // A leftover wedge can be too short for a full-side line fit.
+    // Require a continuous band at the boundary, never trim isolated marks.
+    static int[] border(int[] p,int w,int h){
+        int[] trim=new int[4];
+        int limit=Math.min(w,h)/50;
+        if(limit<3)return trim;
+        for(int side=0;side<4;side++){
+            int length=side%2==0?h:w;
+            int[] run=new int[limit+1];
+            int peak=0;
+            for(int i=0;i<101;i++){
+                int pos=(int)((length-1)*(.01+.98*i/100));
+                int start=side==0?pos*w:side==1?pos:side==2?pos*w+w-1:(h-1)*w+pos;
+                int step=side==0?1:side==1?w:side==2?-1:-w;
+                int paper=luma(p[start+step*(limit+2)]);
+                int depth=0;
+                if(paper>=130){
+                    while(depth<limit && luma(p[start+depth*step])<paper-24)depth++;
+                    if(depth==limit && luma(p[start+depth*step])<paper-24)depth=0;
+                }
+                peak=depth==0?0:Math.max(peak,depth);
+                for(int k=1;k<=limit;k++){
+                    run[k]=depth>=k?run[k]+1:0;
+                    if(run[k]>=9)trim[side]=Math.max(trim[side],Math.min(limit,Math.min(peak+1,k+2)));
+                }
+            }
+        }
+        return trim;
+    }
+
+    private static int luma(int c){
+        return (77*((c>>16)&255)+150*((c>>8)&255)+29*(c&255))>>8;
+    }
+
     private static int gray(int[] p,int w,int h,double x,double y) {
         int c=p[Math.max(0,Math.min(h-1,(int)y))*w+Math.max(0,Math.min(w-1,(int)x))];
-        return (77*((c>>16)&255)+150*((c>>8)&255)+29*(c&255))>>8;
+        return luma(c);
     }
 }

@@ -47,4 +47,25 @@ public class EdgeFitTest {
             new java.io.File(root,"page123.jpg"),new java.io.File(root,"page456.png")));
         assertEquals(r.pages,ScanRecord.decode("test",r.encode(),root).pages);
     }
+
+    @Test public void shortResidualWedgeAndThinBottomBorder(){
+        int[] p=new int[600*500];
+        Arrays.fill(p,0xffeeeeee);
+        for(int y=0;y<500;y++){
+            for(int x=0;x<Math.max(0,7-y/25);x++)p[y*600+x]=0xff666666;
+            if(y>=498)Arrays.fill(p,y*600,y*600+600,0xffbbbbbb);
+        }
+        int[] trim=EdgeFit.border(p,600,500);
+        assertTrue(trim[0]>=7 && trim[0]<=10);
+        assertEquals(0,trim[1]);
+        assertEquals(0,trim[2]);
+        assertEquals(3,trim[3]);
+    }
+
+    @Test public void preserveCleanPageAndInsetText(){
+        int[] p=new int[600*500];
+        Arrays.fill(p,0xffeeeeee);
+        Arrays.fill(p,4*600,7*600,0xff222222);
+        assertArrayEquals(new int[4],EdgeFit.border(p,600,500));
+    }
 }
