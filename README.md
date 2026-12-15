@@ -1,16 +1,33 @@
 # scndoc
 
-A free document scanner for Android 9 and up.
+A free document scanner and PDF toolbox for Android 9+. Scan a stack of pages, copy text, sign a form, or combine files into one PDF.
 
-**No ads. No subscriptions. No in-app purchases.**  
-Every feature is free, and your scans stay watermark-free.
+**No ads, subscriptions, in-app purchases, or forced watermarks.**
 
-[**Download APK**](https://github.com/yohandeku32/scndoc/releases/latest/download/scndoc.apk) · [Release notes](https://github.com/yohandeku32/scndoc/releases) · [Build and release guide](docs/BUILD.md)
+[Download APK](https://github.com/yohandeku32/scndoc/releases/latest/download/scndoc.apk) · [Release notes](https://github.com/yohandeku32/scndoc/releases) · [Build from source](docs/BUILD.md)
 
-## Features
+## Scan and edit
 
-- Scan with automatic edge detection and perspective correction, or import PDF, JPG, and PNG files.
-- Adjust brightness, contrast, and filter strength for each page.
-- Copy text with on-device OCR and add a handwritten signature.
-- Resume editing from your local scan history.
-- Combine pages into a PDF or export a single page as JPG.
+- **Capture** documents with automatic edge detection and perspective correction, or import PDF, JPG, and PNG files.
+- **Keep the original colors** or adjust brightness, contrast, and filter strength per page. Reduce shadows and speckles, sharpen text, or preserve colored stamps. Press and hold to compare.
+- **Review** fine print at up to 6× zoom. Undo or redo up to 25 edits while the document is open. Resume work from local scan history.
+- **Copy text** with on-device OCR. Draw a signature or import one from a photo, then resize, rotate, and position it.
+- **Export** a page as JPG or save a PDF at the original page size, A4, or F4. Choose JPG quality or set a target file size.
+
+## PDF Toolbox
+
+Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a selection, or split a document into separate PDFs in a ZIP file. You can also compress a PDF, protect it with a password, or add page numbers and a custom watermark.
+
+## Release history
+
+| Version | Highlights |
+| --- | --- |
+| [1.0.4](https://github.com/yohandeku32/scndoc/releases/tag/v1.0.4-19) | Checks for leftover borders on the first scan and shows progress until the editor is ready. |
+| 1.0.2–1.0.3 | Improved crop alignment, editable effects after cropping, and a default resolution of up to 3000 px. |
+| 1.0–1.0.1 | Added PDF Toolbox and Signature Studio, then brought PDF tools to the home screen. |
+| 0.9 | Added individual cleanup controls and before-and-after previews. |
+| 0.8 | Added zoom, page thumbnails, history previews, and undo and redo. |
+
+Since 1.0.3, scndoc saves working pages as PNG to avoid repeated JPEG compression. This can use more storage while editing.
+
+[Report a bug](https://github.com/yohandeku32/scndoc/issues/new) with your app version, Android version, and steps to reproduce it. Remove personal details from any sample documents.
