@@ -14,6 +14,11 @@ A free document scanner and PDF toolbox for Android 9+. Scan a stack of pages, c
 - **Copy text** with on-device OCR. Draw a signature or import one from a photo, then resize, rotate, and position it.
 - **Export** a page as JPG or save a PDF at the original page size, A4, or F4. Choose JPG quality or set a target file size.
 
+## Smart Scanner
+
+- **ID cards** — Open ⋮ → Pindai kartu on the home screen. Scan one or both sides, check orientation, then choose Susun A4. For imported images, open ⋮ → Susun kartu A4 in a one- or two-page document.
+- **Eraser** — Open ⋮ → Penghapus in the editor and brush over small marks on plain paper. The tool fills the selection using nearby colors. Use Undo to revert.
+
 ## PDF Toolbox
 
 Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a selection, or split a document into separate PDFs in a ZIP file. You can also compress a PDF, protect it with a password, or add page numbers and a custom watermark.
@@ -22,6 +27,8 @@ Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a
 
 | Version | Highlights |
 | --- | --- |
+| 1.1 | Added A4 card layouts, a local eraser, and better edge detection around glare. |
+| 1.0.5 | Simplified scanning and PDF Toolbox menus. |
 | [1.0.4](https://github.com/yohandeku32/scndoc/releases/tag/v1.0.4-19) | Checks for leftover borders on the first scan and shows progress until the editor is ready. |
 | 1.0.2–1.0.3 | Improved crop alignment, editable effects after cropping, and a default resolution of up to 3000 px. |
 | 1.0–1.0.1 | Added PDF Toolbox and Signature Studio, then brought PDF tools to the home screen. |

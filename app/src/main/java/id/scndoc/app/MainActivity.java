@@ -204,15 +204,18 @@ public class MainActivity extends Activity {
         new Panel(this,"Pemindai belum tersedia",R.drawable.ic_camera,teal,true)
             .confirm("Gunakan kamera HP untuk mengambil foto?","Buka kamera",this::camera);
     }
-    void scan(){
-        GmsDocumentScannerOptions options=new GmsDocumentScannerOptions.Builder()
+    void scan(){scan(false);}
+    void scan(boolean cards){
+        GmsDocumentScannerOptions.Builder builder=new GmsDocumentScannerOptions.Builder();
+        if(cards)builder.setPageLimit(Math.max(1,2-pages.size()));
+        GmsDocumentScannerOptions options=builder
             .setGalleryImportAllowed(false).setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE).build();
         busy=true;status.setVisibility(View.VISIBLE);status.setText("Menyiapkan pemindai…");
         GmsDocumentScanning.getClient(options).getStartScanIntent(this)
           .addOnSuccessListener(this,sender->{
               if(returnRequested){finishWork();return;}busy=false;label();
-              try{processing("Menyiapkan halaman…");startIntentSenderForResult(sender,5,null,0,0,0);}
+              try{processing("Menyiapkan halaman…");startIntentSenderForResult(sender,cards?Cards.REQUEST:5,null,0,0,0);}
               catch(Exception e){hideProcessing();scannerUnavailable();}
           }).addOnFailureListener(this,e->{if(returnRequested){finishWork();return;}busy=false;label();scannerUnavailable();});
     }
@@ -587,6 +590,11 @@ public class MainActivity extends Activity {
             }
         }
         Menu menu=new Menu();
+        if(!editing)menu.row(R.drawable.ic_card,"Pindai kartu",()->scan(true));
+        else {
+            if(pages.size()<=2)menu.row(R.drawable.ic_card,"Susun kartu A4",()->new Cards(this).review());
+            menu.row(R.drawable.ic_eraser,"Penghapus",()->annotate(false,true));
+        }
         if(editing)menu.row(R.drawable.ic_toolbox,"PDF Toolbox",pdfTools::menu);
         menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
         menu.divider();
@@ -885,35 +893,51 @@ public class MainActivity extends Activity {
             ((TextView)editor.findViewWithTag("counter")).setText((index+1)+" / "+pages.size());
         }
     }
-    void annotate(boolean crop){
+    void annotate(boolean crop){annotate(crop,false);}
+    void annotate(boolean crop,boolean erase){
         if(shown==null)return;
-        Markup m=new Markup(this,shown,crop);
+        Markup m=erase?new Eraser(this,shown):new Markup(this,shown,crop);
         Dialog d=new Dialog(this,android.R.style.Theme_Material_Light_NoActionBar);
         LinearLayout body=column();body.setFitsSystemWindows(true);
-        TextView guide=text(crop?"Geser empat sudut kertas":"Tulis langsung di area tanda tangan",16,ink);
+        TextView guide=text(erase?"Usap bagian yang ingin dihapus":crop?"Geser empat sudut kertas":"Tulis langsung di area tanda tangan",16,ink);
         guide.setGravity(Gravity.CENTER);body.addView(guide,-1,dp(54));
         body.addView(m,new LinearLayout.LayoutParams(-1,0,1));
+        if(erase){
+            LinearLayout sizes=line(body);
+            TextView label=text("Ukuran kuas",14,ink);
+            label.setPadding(dp(16),0,0,0);sizes.addView(label);
+            SeekBar brush=new SeekBar(this);
+            brush.setContentDescription("Ukuran kuas");brush.setMax(95);brush.setProgress(35);
+            brush.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                public void onStartTrackingTouch(SeekBar b){}
+                public void onStopTrackingTouch(SeekBar b){}
+                public void onProgressChanged(SeekBar b,int v,boolean user){
+                    m.pen.setStrokeWidth((v+5)/1000f);m.invalidate();
+                }
+            });
+            sizes.addView(brush,new LinearLayout.LayoutParams(0,dp(52),1));
+        }
         LinearLayout bar=line(body);
         cell(bar,button("Batal",false,d::dismiss),52,1);
         if(crop)cell(bar,button("Auto",false,m::detect),52,1);
         cell(bar,button("Ulang",false,m::reset),52,1);
         cell(bar,button("Terapkan",true,()->{
             if(crop&&!Paper.valid(m.corners)){toast("Periksa posisi sudut");return;}
-            if(!crop&&m.strokes.isEmpty()){toast("Tulis tanda tangan dulu");return;}
+            if(!crop&&(erase?((Eraser)m).selected.isEmpty():m.strokes.isEmpty())){toast(erase?"Pilih area dulu":"Tulis tanda tangan dulu");return;}
             File sourcePage=current();
-            if(crop)processing("Merapikan tepi…");
+            if(crop||erase)processing(erase?"Menghapus…":"Merapikan tepi…");
             d.dismiss();busy=true;
             worker.execute(()->{
                 ArrayList<File> output=new ArrayList<>();
                 try{
                     // Apply geometry to unfiltered pixels. Rotation is already rendered.
-                    boolean adjusted=crop && (value(sourcePage,"filter")!=0 ||
+                    boolean adjusted=(crop||erase) && (value(sourcePage,"filter")!=0 ||
                         value(sourcePage,"light")!=0 || value(sourcePage,"contrast")!=0);
                     Bitmap raw=adjusted?render(sourcePage,0,0,true,0):m.page;
                     if(raw==null)throw new IOException();
                     try { append(m.apply(raw),output); }
                     finally { if(raw!=m.page)raw.recycle(); }
-                    if(crop){
+                    if(crop||erase){
                         android.content.SharedPreferences.Editor e=getPreferences(0).edit();
                         for(String key:adjustments)if(!key.equals("rotation"))
                             e.putInt(output.get(0).getName()+key,key.equals("strength")?
@@ -1061,7 +1085,8 @@ public class MainActivity extends Activity {
         if(key.equals("rotation"))n=(value(f,key)+n)%360;
         getPreferences(0).edit().putInt(f.getName()+key,n).apply();show();
     }
-    void show(){
+    void show(){show(false);}
+    void show(boolean reviewCards){
         remember();
         releaseUnused(pages.isEmpty());
         if(returnRequested){hideProcessing();busy=false;homeScreen();return;}
@@ -1071,7 +1096,7 @@ public class MainActivity extends Activity {
         busy=true;
         worker.execute(()->{
             Bitmap b=render(f);
-            runOnUiThread(()->{shown=b;preview.setImageBitmap(b);finishWork();if(b==null)toast("Halaman tidak tersedia");});
+            runOnUiThread(()->{shown=b;preview.setImageBitmap(b);finishWork();if(b==null)toast("Halaman tidak tersedia");else if(reviewCards&&!isDestroyed())new Cards(this).review();});
         });
     }
     Bitmap render(File f){
@@ -1249,17 +1274,17 @@ public class MainActivity extends Activity {
         if(code==701){updates.permissionResult();return;}
         if(code==810){pdfTools.deliver(result,data);return;}
         if(code==811){if(result==RESULT_OK)signatures.imported(data);return;}
-        if(code==5){
+        if(code==5||code==Cards.REQUEST){
             if(result!=RESULT_OK)hideProcessing();
             else processing("Merapikan tepi…");
         }
-        if(result!=RESULT_OK||code<1||code>PdfTools.MERGE)return;
+        if(result!=RESULT_OK||code<1||code>Cards.REQUEST)return;
         busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?"Menambahkan halaman…":"Menyimpan…");
         worker.execute(()->{
             ArrayList<File> added=new ArrayList<>();
             try{
                 String message;
-                if(code==5){
+                if(code==5||code==Cards.REQUEST){
                     GmsDocumentScanningResult scan=GmsDocumentScanningResult.fromActivityResultIntent(data);
                     if(scan==null||scan.getPages()==null)throw new IOException();
                     for(GmsDocumentScanningResult.Page page:scan.getPages()){
@@ -1284,7 +1309,7 @@ public class MainActivity extends Activity {
                 message=(code==3||code==4)?export(data.getData(),code==3):"";
                 runOnUiThread(()->{
                     busy=false;
-                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show();if(code==6&&!pages.isEmpty())exportMenu();if(code>=PdfTools.ORDER&&!pages.isEmpty())pdfTools.afterPick(code);}
+                    if((code<3||code>=5)){if(!added.isEmpty())checkpoint();index=pages.size();pages.addAll(added);if(added.isEmpty())index=Math.max(0,index-1);search.clearFocus();show(code==Cards.REQUEST);if(code==6&&!pages.isEmpty())exportMenu();if(code>=PdfTools.ORDER&&code<=PdfTools.MERGE&&!pages.isEmpty())pdfTools.afterPick(code);}
                     else{finishWork();label();toast(message);}
                 });
             }catch(Exception e){

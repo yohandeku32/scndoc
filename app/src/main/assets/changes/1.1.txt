@@ -1,0 +1,3 @@
+• Beranda → ⋮ → Pindai kartu. Susun satu atau dua sisi kartu pada satu halaman A4.
+• Editor → ⋮ → Penghapus. Usap noda, atur ukuran kuas, lalu terapkan. Gunakan Urungkan untuk mengembalikan hasil.
+• Potong otomatis mengabaikan pantulan terang yang terpisah dari kertas.

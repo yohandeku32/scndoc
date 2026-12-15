@@ -23,24 +23,15 @@ class Markup extends View {
         strokes.reset();corners=new float[]{0,0,1,0,1,1,0,1};invalidate();
     }
     void detect(){
-        // Find light page extrema on a darker desk. Keep manual handles for low contrast.
-        int w=page.getWidth(),h=page.getHeight(),step=Math.max(1,Math.max(w,h)/350);
-        int[] hist=new int[256];int count=0;
-        for(int y=0;y<h;y+=step)for(int x=0;x<w;x+=step){hist[Color.green(page.getPixel(x,y))]++;count++;}
-        int level=0;
-        for(int n=0;level<255&&n<count*.75;level++)n+=hist[level];
-        int[] scores={Integer.MIN_VALUE,Integer.MIN_VALUE,Integer.MIN_VALUE,Integer.MIN_VALUE};
-        float[] q=new float[8];
-        for(int y=0;y<h;y+=step)for(int x=0;x<w;x+=step){
-            if(Color.green(page.getPixel(x,y))<Math.max(120,level-32))continue;
-            for(int i=0;i<4;i++){
-                int s=(i==0||i==3?-x:x)+(i<2?-y:y);
-                if(s>scores[i]){
-                    scores[i]=s;q[2*i]=(float)x/w;q[2*i+1]=(float)y/h;
-                }
-            }
-        }
-        if(Paper.valid(q))corners=q;
+        float ratio=Math.min(1f,420f/Math.max(page.getWidth(),page.getHeight()));
+        int w=Math.max(1,Math.round(page.getWidth()*ratio)),h=Math.max(1,Math.round(page.getHeight()*ratio));
+        Bitmap sample=Bitmap.createScaledBitmap(page,w,h,true);
+        int[] pixels=new int[w*h];
+        sample.getPixels(pixels,0,w,0,0,w,h);
+        if(sample!=page)sample.recycle();
+        for(int i=0;i<pixels.length;i++)pixels[i]=Color.green(pixels[i]);
+        float[] q=PaperRegion.find(pixels,w,h);
+        if(q!=null)corners=q;
         invalidate();
     }
     protected void onDraw(Canvas c){
