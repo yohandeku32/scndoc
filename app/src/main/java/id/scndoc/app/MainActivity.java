@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
     void scan(){scan(false);}
     void scan(boolean cards){
         Intent intent=new Intent(this,SmartCamera.class)
-            .putExtra("edge",EDGES[pref("resolution",2)])
+            .putExtra("previous",pref("resolution",2))
             .putExtra("limit",cards?Math.max(1,2-pages.size()):0);
         processing("Menyiapkan kamera…");
         try{startActivityForResult(intent,cards?SmartCamera.REQUEST+1:SmartCamera.REQUEST);}
@@ -249,8 +249,15 @@ public class MainActivity extends Activity {
     int strength(File f){return pref(f.getName()+"strength",100);}
     void settings(){
         Panel p=new Panel(this,"Pengaturan",R.drawable.ic_effects,teal,false);
-        Panel.Choice resolution=p.choose("Resolusi halaman baru",new String[]{"1600 px","2200 px","3000 px"},pref("resolution",2));
-        p.note("Batas sisi terpanjang saat memindai atau mengimpor.");
+        SharedPreferences cameraPrefs=getSharedPreferences(ScanQuality.PREFS,MODE_PRIVATE);
+        int qualityIndex=ScanQuality.index(cameraPrefs.getInt(ScanQuality.KEY,-1),pref("resolution",2));
+        Panel.Choice captureQuality=p.choose("Kualitas kamera",ScanQuality.LABELS,qualityIndex);
+        TextView pixels=text("",13,secondary);
+        pixels.setPadding(dp(4),0,0,dp(6));
+        p.content.addView(pixels,-1,-2);
+        captureQuality.changed=i->pixels.setText("Hingga "+ScanQuality.EDGES[i]+" px");
+        captureQuality.changed.accept(qualityIndex);
+        Panel.Choice resolution=p.choose("Resolusi impor",new String[]{"1600 px","2200 px","3000 px"},pref("resolution",2));
         Panel.Choice effect=p.choose("Efek awal",filters,pref("defaultFilter",0));
         TextView level=text("",14,ink);
         p.content.addView(level,-1,dp(32));
@@ -271,6 +278,7 @@ public class MainActivity extends Activity {
         p.note("A4  210 × 297 mm     ·     F4  210 × 330 mm");
         p.action("Simpan perubahan",true,()->{
             paper=page.selected;
+            cameraPrefs.edit().putInt(ScanQuality.KEY,captureQuality.selected).apply();
             getPreferences(0).edit().putInt("resolution",resolution.selected)
                 .putInt("defaultFilter",effect.selected).putInt("defaultStrength",amount.getProgress())
                 .putInt("jpg",quality.selected).putInt("paper",paper).apply();

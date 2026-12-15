@@ -34,7 +34,11 @@ public final class SmartCamera extends ComponentActivity {
     boolean auto,torch,started,delivered,foreground;
     volatile boolean working,review;
     long lastSample,holdUntil;
-    int limit,edge;
+    int limit;
+    volatile int quality;
+    TextView qualityButton;
+    boolean choosing;
+    SharedPreferences cameraPrefs;
     Markup crop;
     File raw;
 
@@ -61,7 +65,8 @@ public final class SmartCamera extends ComponentActivity {
         });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         limit=getIntent().getIntExtra("limit",0);
-        edge=getIntent().getIntExtra("edge",3000);
+        cameraPrefs=getSharedPreferences(ScanQuality.PREFS,MODE_PRIVATE);
+        quality=ScanQuality.index(cameraPrefs.getInt(ScanQuality.KEY,-1),getIntent().getIntExtra("previous",2));
         auto=getPreferences(0).getBoolean("auto",true);
         if(saved!=null){
             ArrayList<String> list=saved.getStringArrayList("pages");
@@ -70,7 +75,9 @@ public final class SmartCamera extends ComponentActivity {
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xff101214);root.setFitsSystemWindows(true);
         LinearLayout top=bar();
-        button(top,"Kembali",this::back);
+        qualityButton=button(top,"",this::chooseQuality);
+        qualityButton.setBackground(shape(0xff292d30,26));
+        updateQuality();
         title=button(top,limit>0?"Kartu":"Dokumen",()->{});title.setClickable(false);
         light=button(top,"Lampu",this::toggleLight);
         stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
@@ -130,6 +137,55 @@ public final class SmartCamera extends ComponentActivity {
             },getMainExecutor());
         }catch(Exception e){fallback();}
     }
+    void updateQuality(){
+        qualityButton.setText(ScanQuality.LABELS[quality]);
+        qualityButton.setContentDescription("Kualitas kamera, "+ScanQuality.LABELS[quality]+
+            ", hingga "+ScanQuality.EDGES[quality]+" piksel");
+    }
+    void chooseQuality(){
+        if(working||review||choosing)return;
+        choosing=true;guide.reset();outline.invalidate();
+        android.app.Dialog sheet=new android.app.Dialog(this);
+        sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout list=new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(12),dp(10),dp(12),dp(12));
+        list.setBackground(shape(0xff1c2023,26));
+        TextView heading=label("Kualitas kamera",17);
+        list.addView(heading,-1,dp(48));
+        for(int i=0;i<ScanQuality.EDGES.length;i++){
+            int id=i;
+            LinearLayout row=new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(18),0,dp(18),0);
+            TextView name=label(ScanQuality.LABELS[i],16);
+            name.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            TextView size=label(ScanQuality.EDGES[i]+" px",14);
+            size.setTextColor(0xffb8c2c8);
+            if(i==quality){
+                row.setBackground(shape(0xff28433b,18));
+                name.setTextColor(0xff8bf2ce);size.setTextColor(0xff8bf2ce);
+                row.setSelected(true);
+            }
+            row.addView(name,new LinearLayout.LayoutParams(0,-1,1));row.addView(size,-2,-1);
+            row.setOnClickListener(v->{
+                quality=id;
+                cameraPrefs.edit().putInt(ScanQuality.KEY,id).apply();
+                updateQuality();sheet.dismiss();
+            });
+            list.addView(row,-1,dp(54));
+        }
+        sheet.setContentView(list);
+        sheet.setCanceledOnTouchOutside(true);
+        sheet.setOnDismissListener(dialog->{
+            choosing=false;guide.reset();holdUntil=SystemClock.elapsedRealtime()+500;
+        });
+        Window window=sheet.getWindow();
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        window.setDimAmount(.38f);
+        sheet.show();
+        window.setLayout(Math.min(dp(360),getResources().getDisplayMetrics().widthPixels-dp(36)),-2);
+    }
     void toggleLight(){
         if(!started||review)return;
         torch=!torch;camera.enableTorch(torch);
@@ -167,7 +223,7 @@ public final class SmartCamera extends ComponentActivity {
             float[] corners=FocusGuide.rotate(q,frame.getImageInfo().getRotationDegrees());
             int brightness=(int)(sum/y.length);
             runOnUiThread(()->{
-                if(!foreground||working||review||!started||isFinishing()||now<holdUntil||
+                if(!foreground||working||review||choosing||!started||isFinishing()||now<holdUntil||
                         SystemClock.elapsedRealtime()-now>350)return;
                 String message=guide.update(corners,brightness,detail,now);
                 outline.points=corners;outline.invalidate();
@@ -197,7 +253,7 @@ public final class SmartCamera extends ComponentActivity {
     }
 
     void capture(){
-        if(!started||working||review||!foreground)return;
+        if(!started||working||review||choosing||!foreground)return;
         working=true;guide.reset();hint.setText("Memotret…");
         shutter.setAlpha(.4f);
         try{
@@ -223,7 +279,7 @@ public final class SmartCamera extends ComponentActivity {
             Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(file),(decoder,info,src)->{
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int w=info.getSize().getWidth(),h=info.getSize().getHeight();
-                float k=Math.min(1f,edge/(float)Math.max(w,h));
+                float k=ScanQuality.scale(w,h,quality);
                 decoder.setTargetSize(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));
             });
             float k=Math.min(1f,1200f/Math.max(b.getWidth(),b.getHeight()));
@@ -239,6 +295,7 @@ public final class SmartCamera extends ComponentActivity {
                 if(isDestroyed()||isFinishing()){b.recycle();return;}
                 review=true;working=false;
                 if(torch){torch=false;camera.enableTorch(false);light.setTextColor(Color.WHITE);}
+                qualityButton.setVisibility(View.INVISIBLE);
                 light.setVisibility(View.INVISIBLE);
                 outline.setVisibility(View.GONE);
                 crop=new Markup(this,b,true);crop.corners=q;
@@ -290,6 +347,7 @@ public final class SmartCamera extends ComponentActivity {
         if(!review||working)return;
         stage.removeView(crop);crop=null;
         root.removeViews(root.indexOfChild(controls)+1,2);
+        qualityButton.setVisibility(View.VISIBLE);
         controls.setVisibility(View.VISIBLE);hint.setVisibility(View.VISIBLE);
         hint.setText("Arahkan ke halaman berikutnya");
         if(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit())light.setVisibility(View.VISIBLE);
