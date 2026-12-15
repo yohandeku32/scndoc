@@ -1,0 +1,3 @@
+• Smart Camera memakai OpenCV untuk mencari empat sisi kertas, termasuk pada latar yang warnanya mirip.
+• Posisi sudut diperiksa lagi setelah foto diambil dan bisa disesuaikan sebelum disimpan.
+• Koreksi perspektif memakai gambar berwarna dengan resolusi sesuai pengaturan. Tidak ada filter tambahan.

@@ -23,14 +23,14 @@ class Markup extends View {
         strokes.reset();corners=new float[]{0,0,1,0,1,1,0,1};invalidate();
     }
     void detect(){
-        float ratio=Math.min(1f,420f/Math.max(page.getWidth(),page.getHeight()));
+        float ratio=Math.min(1f,800f/Math.max(page.getWidth(),page.getHeight()));
         int w=Math.max(1,Math.round(page.getWidth()*ratio)),h=Math.max(1,Math.round(page.getHeight()*ratio));
         Bitmap sample=Bitmap.createScaledBitmap(page,w,h,true);
         int[] pixels=new int[w*h];
         sample.getPixels(pixels,0,w,0,0,w,h);
         if(sample!=page)sample.recycle();
-        for(int i=0;i<pixels.length;i++)pixels[i]=Color.green(pixels[i]);
-        float[] q=PaperRegion.find(pixels,w,h);
+        for(int i=0;i<pixels.length;i++)pixels[i]=(77*Color.red(pixels[i])+150*Color.green(pixels[i])+29*Color.blue(pixels[i]))>>8;
+        float[] q=CameraEngine.find(pixels,w,h);
         if(q!=null)corners=q;
         invalidate();
     }
@@ -103,8 +103,11 @@ class Markup extends View {
         proof.recycle();
         int[] trim=EdgeFit.border(pixels,pw,ph);
         int left=Math.round(trim[0]*(float)a/pw),top=Math.round(trim[1]*(float)b/ph);
-        a-=left+Math.round(trim[2]*(float)a/pw);
-        b-=top+Math.round(trim[3]*(float)b/ph);
+        int right=Math.round(trim[2]*(float)a/pw),bottom=Math.round(trim[3]*(float)b/ph);
+        a-=left+right;
+        b-=top+bottom;
+        Bitmap corrected=CameraEngine.crop(page,src,a,b,left,top,right,bottom);
+        if(corrected!=null)return corrected;
         m.postTranslate(-left,-top);
         Bitmap out=Bitmap.createBitmap(a,b,Bitmap.Config.ARGB_8888);
         out.eraseColor(Color.WHITE);new Canvas(out).drawBitmap(page,m,new Paint(Paint.FILTER_BITMAP_FLAG));return out;

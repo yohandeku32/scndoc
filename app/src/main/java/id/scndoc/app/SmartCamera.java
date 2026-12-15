@@ -149,7 +149,7 @@ public final class SmartCamera extends ComponentActivity {
             if(working||review||now-lastSample<115)return;
             lastSample=now;
             Rect r=frame.getCropRect();
-            int step=Math.max(1,Math.max(r.width(),r.height())/320);
+            int step=Math.max(1,(Math.max(r.width(),r.height())+479)/480);
             int w=r.width()/step,h=r.height()/step;
             if(w<20||h<20)return;
             ImageProxy.PlaneProxy plane=frame.getPlanes()[0];
@@ -162,7 +162,7 @@ public final class SmartCamera extends ComponentActivity {
                     y[j*w+i]=v;sum+=v;
                 }
             }
-            float[] q=PaperRegion.find(y.clone(),w,h);
+            float[] q=CameraEngine.find(y,w,h);
             float detail=q==null?0:FocusGuide.detail(y,w,h,q);
             float[] corners=FocusGuide.rotate(q,frame.getImageInfo().getRotationDegrees());
             int brightness=(int)(sum/y.length);
@@ -226,13 +226,13 @@ public final class SmartCamera extends ComponentActivity {
                 float k=Math.min(1f,edge/(float)Math.max(w,h));
                 decoder.setTargetSize(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));
             });
-            float k=Math.min(1f,720f/Math.max(b.getWidth(),b.getHeight()));
+            float k=Math.min(1f,1200f/Math.max(b.getWidth(),b.getHeight()));
             int w=Math.max(1,Math.round(b.getWidth()*k)),h=Math.max(1,Math.round(b.getHeight()*k));
             Bitmap sample=Bitmap.createScaledBitmap(b,w,h,true);
             int[] y=new int[w*h];sample.getPixels(y,0,w,0,0,w,h);
             if(sample!=b)sample.recycle();
-            for(int i=0;i<y.length;i++)y[i]=Color.green(y[i]);
-            float[] detected=PaperRegion.find(y.clone(),w,h);
+            for(int i=0;i<y.length;i++)y[i]=(77*Color.red(y[i])+150*Color.green(y[i])+29*Color.blue(y[i]))>>8;
+            float[] detected=CameraEngine.find(y,w,h);
             float[] q=detected==null?new float[]{0,0,1,0,1,1,0,1}:detected;
             boolean soft=FocusGuide.detail(y,w,h,q)<.007f;
             runOnUiThread(()->{
