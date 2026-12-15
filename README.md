@@ -8,7 +8,7 @@ A free document scanner and PDF toolbox for Android 9+. Scan a stack of pages, c
 
 ## Smart Camera
 
-Tap **Pindai** and allow camera access. The outline follows the document. Hold still for about a second or use the shutter at any time. Tap **Otomatis** to switch to manual capture. Review the corners and any focus warning, then tap **+ Halaman** for another page or **Selesai** to edit. Blank and low-contrast pages may need manual capture.
+Tap **Pindai** and allow camera access. Choose **Galeri** at the bottom right to crop an existing photo. You can mix gallery photos and camera captures in one document. The outline follows the document. Hold still for about a second or use the shutter at any time. Tap **Otomatis** to switch to manual capture. Review the corners and any focus warning, then tap **+ Halaman** for another page or **Selesai** to edit. Blank and low-contrast pages may need manual capture.
 
 Use **Garis bantu** at the top of the camera to switch between detected corners and a full-frame manual crop. Drag a corner to see a 3× magnified view on the opposite side. The shutter mode is independent.
 
@@ -43,6 +43,7 @@ Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and P
 
 | Version | Highlights |
 | --- | --- |
+| 1.3.2 | Import a gallery photo from the camera and review its corners before adding it. |
 | 1.3 | Theme preferences, haptics, page transitions, trash and optional app lock. |
 | 1.2.5 | Added a camera toolbar switch for manual cropping and a 3× corner magnifier. |
 | 1.2.2 | Added four camera quality presets and separate import resolution settings. |

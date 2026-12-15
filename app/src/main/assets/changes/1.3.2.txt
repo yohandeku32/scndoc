@@ -1,0 +1,3 @@
+• Ketuk Galeri di kanan bawah kamera untuk memilih foto dan mengatur sudutnya.
+• Gabungkan foto galeri dan hasil kamera dengan + Halaman.
+• Selesai beserta jumlah halaman muncul di kanan atas pratinjau setelah halaman pertama disimpan.

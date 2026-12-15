@@ -10,6 +10,10 @@ import android.os.SystemClock;
 import android.view.*;
 import android.widget.*;
 import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia;
+import android.net.Uri;
 import androidx.camera.core.*;
 import androidx.camera.view.CameraController;
 import androidx.camera.view.LifecycleCameraController;
@@ -24,6 +28,8 @@ public final class SmartCamera extends ComponentActivity {
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     final ArrayList<String> pages=new ArrayList<>();
     final OutlineTracker tracker=new OutlineTracker();
+    final ActivityResultLauncher<PickVisualMediaRequest> photoPicker=
+        registerForActivityResult(new PickVisualMedia(),this::pickedPhoto);
     final FocusGuide guide=new FocusGuide();
     LifecycleCameraController camera;
     PreviewView preview;
@@ -151,7 +157,19 @@ public final class SmartCamera extends ComponentActivity {
         GradientDrawable circle=shape(Color.WHITE,40);circle.setStroke(dp(4),0xff8bf2ce);
         shutter.setBackground(circle);shutter.setOnClickListener(v->capture());
         bottom.addView(shutter,dp(70),dp(70));
-        done=button(bottom,"Selesai",this::finishPages);
+        TextView gallery=button(bottom,"Galeri",this::openGallery);
+        gallery.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
+        android.graphics.drawable.Drawable symbol=getDrawable(R.drawable.ic_gallery).mutate();
+        symbol.setTint(Color.WHITE);
+        gallery.setCompoundDrawablesWithIntrinsicBounds(null,symbol,null,null);
+        gallery.setCompoundDrawablePadding(dp(3));
+        done=label("",14);
+        done.setBackground(shape(0xd9222528,24));
+        done.setPadding(dp(16),0,dp(16),0);
+        done.setOnClickListener(v->{if(!working&&!review&&!choosing&&!awaitingUnlock)finishPages();});
+        FrameLayout.LayoutParams finishPos=new FrameLayout.LayoutParams(-2,dp(48),Gravity.END|Gravity.TOP);
+        finishPos.setMargins(dp(14),dp(10),dp(14),0);
+        stage.addView(done,finishPos);
         mode.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
         done.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
         shutter.setElevation(dp(5));
@@ -254,8 +272,8 @@ public final class SmartCamera extends ComponentActivity {
     void updateButtons(){
         mode.setText(auto?"Otomatis":"Manual");
         mode.setTextColor(auto?0xff8bf2ce:Color.WHITE);
-        done.setText(pages.isEmpty()?"Selesai":"Selesai ("+pages.size()+")");
-        done.setEnabled(!pages.isEmpty());done.setAlpha(pages.isEmpty()?.68f:1);
+        done.setText("Selesai ("+pages.size()+")");
+        done.setVisibility(pages.isEmpty()?View.GONE:View.VISIBLE);
 
     }
 
@@ -321,6 +339,31 @@ public final class SmartCamera extends ComponentActivity {
         }
     }
 
+    void openGallery(){
+        if(awaitingUnlock||working||review||choosing||!foreground)return;
+        if(limit>0&&pages.size()>=limit){finishPages();return;}
+        working=true;guide.reset();tracker.reset();outline.points=null;outline.invalidate();
+        if(torch&&started)toggleLight();
+        toggle.setEnabled(false);
+        try{
+            photoPicker.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(PickVisualMedia.ImageOnly.INSTANCE).build());
+        }catch(ActivityNotFoundException e){
+            resumeCamera("Galeri tidak tersedia");
+        }
+    }
+    void pickedPhoto(Uri uri){
+        if(isDestroyed()||isFinishing())return;
+        if(uri==null){resumeCamera("Arahkan ke dokumen");return;}
+        working=true;toggle.setEnabled(false);shutter.setAlpha(.4f);
+        hint.setText("Membuka foto…");
+        worker.execute(()->decode(null,uri));
+    }
+    void resumeCamera(String message){
+        working=false;toggle.setEnabled(true);shutter.setAlpha(1);
+        guide.reset();tracker.reset();holdUntil=SystemClock.elapsedRealtime()+1500;
+        hint.setText(message);
+    }
     void capture(){
         if(awaitingUnlock||!started||working||review||choosing||!foreground)return;
         working=true;toggle.setEnabled(false);guide.reset();hint.setText("Memotret…");
@@ -333,7 +376,7 @@ public final class SmartCamera extends ComponentActivity {
                     @Override public void onError(ImageCaptureException e){retry();}
                     @Override public void onImageSaved(ImageCapture.OutputFileResults result){
                         if(isDestroyed()||isFinishing()){file.delete();return;}
-                        worker.execute(()->decode(file));
+                        worker.execute(()->decode(file,null));
                     }
                 });
         }catch(Exception e){retry();}
@@ -343,9 +386,11 @@ public final class SmartCamera extends ComponentActivity {
         working=false;toggle.setEnabled(true);shutter.setAlpha(1);holdUntil=SystemClock.elapsedRealtime()+1800;
         hint.setText("Gagal memotret. Coba lagi.");
     }
-    void decode(File file){
+    void decode(File file,Uri photo){
         try{
-            Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(file),(decoder,info,src)->{
+            ImageDecoder.Source source=photo==null?ImageDecoder.createSource(file):
+                ImageDecoder.createSource(getContentResolver(),photo);
+            Bitmap b=ImageDecoder.decodeBitmap(source,(decoder,info,src)->{
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int w=info.getSize().getWidth(),h=info.getSize().getHeight();
                 float k=ScanQuality.scale(w,h,quality);
@@ -375,18 +420,22 @@ public final class SmartCamera extends ComponentActivity {
                 // Keep the crop handles unobstructed.
                 hint.setVisibility(View.GONE);
                 title.setText(soft?"Cek fokus":"Potong");
-                controls.setVisibility(View.GONE);
+                controls.setVisibility(View.GONE);done.setVisibility(View.GONE);
                 TextView guideText=label(soft?"Foto mungkin buram. Periksa sebelum lanjut.":"Sesuaikan sudut kertas",14);
                 guideText.setTextColor(soft?0xffffd17a:Color.WHITE);
                 root.addView(guideText,-1,dp(38));
                 LinearLayout actions=bar();
-                button(actions,"Ulang",this::retake);
+                button(actions,photo==null?"Ulang":"Batal",this::retake);
                 if(limit==0||pages.size()+1<limit)button(actions,limit>0?"Belakang":"+ Halaman",()->save(false));
                 TextView use=button(actions,"Selesai",()->save(true));
                 use.setBackground(shape(0xff8bf2ce,26));use.setTextColor(0xff10251f);
             });
-        }catch(Exception e){runOnUiThread(this::retry);}
-        finally{file.delete();}
+        }catch(Exception e){
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing())return;
+                if(photo==null)retry();else resumeCamera("Foto tidak bisa dibuka");
+            });
+        }finally{if(file!=null)file.delete();}
     }
     void save(boolean finishAfter){
         if(!Paper.valid(crop.corners)){toast("Periksa keempat sudut");return;}
