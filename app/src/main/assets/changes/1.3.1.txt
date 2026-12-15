@@ -1,0 +1,3 @@
+• Hapus seluruh riwayat pindai sekaligus. Dokumen bisa dipulihkan dari Tempat Sampah.
+• Tempat Sampah kini berupa halaman dengan pratinjau hasil pindai dan PDF, tombol Pulihkan, serta hapus permanen.
+• Pratinjau kamera memenuhi layar hingga ke belakang kontrol atas dan bawah.

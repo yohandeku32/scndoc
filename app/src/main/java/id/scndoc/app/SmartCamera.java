@@ -77,10 +77,25 @@ public final class SmartCamera extends ComponentActivity {
             if(list!=null)pages.addAll(list);
         }
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff101214);root.setFitsSystemWindows(true);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if(android.os.Build.VERSION.SDK_INT>=29){
+            getWindow().setNavigationBarContrastEnforced(false);
+            getWindow().setStatusBarContrastEnforced(false);
+        }
+        FrameLayout full=new FrameLayout(this);
+        full.setBackgroundColor(Color.BLACK);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
+            androidx.core.graphics.Insets safe=insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars()|
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+            return insets;
+        });
         LinearLayout top=bar();
         qualityButton=button(top,"",this::chooseQuality);
-        qualityButton.setBackground(shape(0xff292d30,26));
+        qualityButton.setBackground(shape(0x72000000,26));
         updateQuality();
         toggle=new Switch(this);
         toggle.setText("Garis bantu");
@@ -105,12 +120,23 @@ public final class SmartCamera extends ComponentActivity {
         title=label("Potong",15);
         title.setVisibility(View.GONE);center.addView(title,-1,-1);
         light=button(top,"Lampu",this::toggleLight);
+        light.setShadowLayer(dp(3),0,dp(1),0xff000000);
+        toggle.setShadowLayer(dp(3),0,dp(1),0xff000000);
         stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         preview=new PreviewView(this);
         preview.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
         preview.setScaleType(PreviewView.ScaleType.FILL_CENTER);
-        stage.addView(preview,-1,-1);
-        outline=new Outline();stage.addView(outline,-1,-1);
+        full.addView(preview,-1,-1);
+        outline=new Outline();full.addView(outline,-1,-1);
+        // Contrast fades toward the image, leaving the live view visible behind controls.
+        for(int gravity:new int[]{Gravity.TOP,Gravity.BOTTOM}){
+            View shade=new View(this);
+            boolean upper=gravity==Gravity.TOP;
+            shade.setBackground(new GradientDrawable(upper?GradientDrawable.Orientation.TOP_BOTTOM:
+                GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0x95000000,0x48000000,0x00000000}));
+            full.addView(shade,new FrameLayout.LayoutParams(-1,dp(upper?148:194),gravity));
+        }
+        full.addView(root,-1,-1);
         hint=label("Menyiapkan kamera…",14);
         hint.setPadding(dp(16),dp(9),dp(16),dp(9));hint.setBackground(shape(0xd9222528,24));
         FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
@@ -126,7 +152,10 @@ public final class SmartCamera extends ComponentActivity {
         shutter.setBackground(circle);shutter.setOnClickListener(v->capture());
         bottom.addView(shutter,dp(70),dp(70));
         done=button(bottom,"Selesai",this::finishPages);
-        updateButtons();setContentView(root);
+        mode.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
+        done.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
+        shutter.setElevation(dp(5));
+        updateButtons();setContentView(full);
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)startCamera();
         else requestPermissions(new String[]{Manifest.permission.CAMERA},31);
     }
@@ -226,7 +255,7 @@ public final class SmartCamera extends ComponentActivity {
         mode.setText(auto?"Otomatis":"Manual");
         mode.setTextColor(auto?0xff8bf2ce:Color.WHITE);
         done.setText(pages.isEmpty()?"Selesai":"Selesai ("+pages.size()+")");
-        done.setEnabled(!pages.isEmpty());done.setAlpha(pages.isEmpty()?.38f:1);
+        done.setEnabled(!pages.isEmpty());done.setAlpha(pages.isEmpty()?.68f:1);
 
     }
 
@@ -334,6 +363,7 @@ public final class SmartCamera extends ComponentActivity {
             runOnUiThread(()->{
                 if(isDestroyed()||isFinishing()){b.recycle();return;}
                 review=true;working=false;
+                root.setBackgroundColor(0xff101214);
                 if(torch){torch=false;camera.enableTorch(false);light.setTextColor(Color.WHITE);}
                 qualityButton.setVisibility(View.INVISIBLE);
                 light.setVisibility(View.INVISIBLE);
@@ -388,6 +418,7 @@ public final class SmartCamera extends ComponentActivity {
     void retake(){
         if(!review||working)return;
         stage.removeView(crop);crop=null;
+        root.setBackgroundColor(Color.TRANSPARENT);
         root.removeViews(root.indexOfChild(controls)+1,2);
         toggle.setEnabled(true);toggle.setVisibility(View.VISIBLE);title.setVisibility(View.GONE);
         qualityButton.setVisibility(View.VISIBLE);

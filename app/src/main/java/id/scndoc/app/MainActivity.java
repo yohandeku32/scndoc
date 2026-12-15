@@ -566,6 +566,7 @@ public class MainActivity extends Activity {
     }
     void handleBack(){
         if(awaitingUnlock)return;
+        if(trash.page!=null){trash.close();return;}
         if(!pages.isEmpty()||busy){homeScreen();return;}
         if(filesOnly||search.hasFocus()||search.length()>0){tab(false);return;}
         moveTaskToBack(true);
@@ -591,7 +592,17 @@ public class MainActivity extends Activity {
             if(!name.toLowerCase(Locale.ROOT).contains(q))continue;
             if(count==0){
                 TextView heading=text("Riwayat pindai",21,ink);
-                heading.setTypeface(Typeface.DEFAULT_BOLD);recent.addView(heading,-1,dp(54));
+                heading.setTypeface(Typeface.DEFAULT_BOLD);
+                LinearLayout header=line(recent);
+                header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+                if(q.isEmpty()){
+                    TextView clear=text("Hapus riwayat",14,tint(Panel.RED));
+                    clear.setGravity(Gravity.CENTER);
+                    clear.setPadding(dp(8),0,dp(8),0);
+                    clickable(clear,()->new Panel(this,"Hapus semua riwayat?",R.drawable.ic_delete,Panel.RED,true)
+                        .askDelete(trash::clearHistory),Color.TRANSPARENT,16);
+                    header.addView(clear,-2,dp(54));
+                }else heading.setMinHeight(dp(54));
             }
             if(count++>=3&&!filesOnly&&q.isEmpty()){
                 Button all=button("Lihat semua",false,()->tab(true));
@@ -991,6 +1002,7 @@ public class MainActivity extends Activity {
             }
         }
         show();
+        if(state!=null&&state.getBoolean("trashOpen"))trash.show();
     }
     final String[] filters={"Asli","Abu-abu","Fotokopi","Kontras","Bersih","Pintar"};
     void label(){
@@ -1169,6 +1181,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);out.putInt("paper",paper);out.putInt("kb",kb);
         out.putString("activeScan",activeId);
+        out.putBoolean("trashOpen",trash.page!=null);
         if(pdfTools.pending!=null)out.putString("prepared",pdfTools.pending.getName());
     }
     File current(){return pages.isEmpty()?null:pages.get(index);}
