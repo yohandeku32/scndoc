@@ -90,7 +90,7 @@ final class Updates {
             LinearLayout label=host.line(top);
             ImageView mark=host.icon(R.drawable.ic_scan,host.teal);
             mark.setBackground(host.shape(host.soft,13));label.addView(mark,dp(38),dp(38));
-            TextView brand=host.text("scndoc",19,host.ink);
+            TextView brand=host.text(host.getString(R.string.scndoc_name),19,host.ink);
             brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             brand.setLetterSpacing(-.04f);brand.setPadding(dp(10),0,0,0);
             label.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
@@ -103,7 +103,7 @@ final class Updates {
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             title.setLetterSpacing(-.035f);top.addView(title,-1,-2);
             gap(top,4);
-            if(notes.isEmpty())notes="Pembaruan scndoc siap diunduh.";
+            if(notes.isEmpty())notes="Pembaruan SCNDOC siap diunduh.";
             for(String line:notes.split("\\r?\\n")){
                 String note=line.trim().replaceFirst("^[•*-]\\s+","").trim();
                 if(note.isEmpty())continue;
@@ -191,7 +191,7 @@ final class Updates {
             whenReady(this::install);
             return;
         }
-        card.bytes.setText("Izinkan instalasi dari scndoc di Android.");
+        card.bytes.setText("Izinkan instalasi dari SCNDOC di Android.");
         card.controls("Nanti","Buka izin",()->{
             card.dialog.dismiss();
             try{
@@ -229,7 +229,7 @@ final class Updates {
                 return y.length-x.length;
             });
             for(String file:files){
-                panel.title("scndoc "+file.replace(".txt",""));
+                panel.title("SCNDOC "+file.replace(".txt",""));
                 try(BufferedReader reader=new BufferedReader(new InputStreamReader(host.getAssets().open("changes/"+file),"UTF-8"))){
                     String line;
                     while((line=reader.readLine())!=null)panel.note(line);
@@ -271,7 +271,7 @@ final class Updates {
                             .confirm("Ekspor dokumen sebelum beralih dari versi debug. Tanda tangan aplikasinya berbeda."+changes,"Lihat rilis",()->{
 
                                 try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/"+REPO+"/releases/latest")));}
-                                catch(Exception e){host.toast("Buka GitHub Releases scndoc");}
+                                catch(Exception e){host.toast("Buka GitHub Releases SCNDOC");}
                             });
                     });
                     return;

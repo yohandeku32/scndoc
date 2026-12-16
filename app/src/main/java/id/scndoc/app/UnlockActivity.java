@@ -57,7 +57,7 @@ public final class UnlockActivity extends FragmentActivity {
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.CENTER);
         box.setBackgroundColor(0xff111418);
-        TextView title=new TextView(this);title.setText("scndoc");title.setTextSize(32);
+        TextView title=new TextView(this);title.setText(R.string.scndoc_name);title.setTextSize(32);
         title.setTextColor(0xffffffff);box.addView(title);
         status=new TextView(this);status.setGravity(Gravity.CENTER);
         status.setText("Konfirmasi identitas");status.setPadding(42,32,42,42);box.addView(status);
@@ -78,6 +78,6 @@ public final class UnlockActivity extends FragmentActivity {
     }
     void authenticate(){
         prompt.authenticate(new BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Buka scndoc").setAllowedAuthenticators(METHODS).build());
+            .setTitle("Buka SCNDOC").setAllowedAuthenticators(METHODS).build());
     }
 }

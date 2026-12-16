@@ -922,7 +922,7 @@ public class MainActivity extends Activity {
     }
     void initLayout(){
         topHome=line(root);topHome.setPadding(dp(6),dp(5),0,dp(5));
-        TextView brand=text("scndoc",29,ink);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setLetterSpacing(-.05f);
+        TextView brand=text(getString(R.string.scndoc_name),29,ink);brand.setSingleLine();brand.setAutoSizeTextTypeUniformWithConfiguration(14,29,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setLetterSpacing(-.05f);
         topHome.addView(brand,new LinearLayout.LayoutParams(0,dp(56),1));
 
         menuButton(topHome,false);
