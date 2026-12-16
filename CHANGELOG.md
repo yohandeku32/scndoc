@@ -1,5 +1,11 @@
 # SCNDOC changelog
 
+## 1.5.4
+
+- SCNDOC now uses the black launcher icon in every app theme.
+- Camera quality, guides, and flash controls share a compact layout with clear on/off icons.
+- The gallery and scan preview now flank a smaller shutter. The page count stays on the preview.
+
 ## 1.5.3
 
 - The launcher icon now matches the app theme. Dark uses a white folded S on black with mint scan corners. Light uses a black S on white with green accents.

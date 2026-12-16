@@ -51,6 +51,7 @@ Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and P
 
 | Version | Highlights |
 | --- | --- |
+| 1.5.4 | Fixed black launcher icon and compact camera controls. |
 | 1.5.3 | Launcher icons follow the selected app theme. |
 | 1.5.2 | Keep the camera orientation consistent in crop review. |
 | 1.5.1 | Manual shutter, gallery on the left, scan thumbnail on the right. Removed app lock. |

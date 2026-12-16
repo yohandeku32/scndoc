@@ -1,0 +1,3 @@
+• Ikon SCNDOC tetap berlatar hitam di semua tema.
+• Kontrol kualitas, garis bantu, dan lampu lebih ringkas dengan indikator aktif dan nonaktif.
+• Galeri dan pratinjau hasil pindai mengapit tombol foto yang lebih kecil. Jumlah halaman tetap terlihat.

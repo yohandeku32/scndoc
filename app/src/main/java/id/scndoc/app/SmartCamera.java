@@ -45,7 +45,10 @@ public final class SmartCamera extends ComponentActivity {
     int limit;
     volatile int quality;
     TextView qualityButton;
-    Switch toggle;
+    TextView toggle;
+    LinearLayout toolbar;
+    private static final int MINT=0xff8bf2ce;
+    private static final int GLASS=0xb0101417;
     boolean choosing,showOutline;
     static final String SHOW_OUTLINE="showOutline";
     SharedPreferences cameraPrefs;
@@ -61,12 +64,54 @@ public final class SmartCamera extends ComponentActivity {
         v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.create("sans-serif-medium",0));return v;
     }
     TextView button(LinearLayout row,String text,Runnable task){
-        TextView b=label(text,15);b.setOnClickListener(v->{if(!working)task.run();});
-        row.addView(b,new LinearLayout.LayoutParams(0,dp(52),1));return b;
+        TextView b=label(text,14);b.setOnClickListener(v->{if(!working)task.run();});
+        row.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));return b;
     }
     LinearLayout bar(){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
         row.setPadding(dp(8),dp(5),dp(8),dp(5));root.addView(row,-1,-2);return row;
+    }
+    private LinearLayout cameraRow(int maxWidth){
+        LinearLayout row=new LinearLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                int width=Math.min(dp(maxWidth),MeasureSpec.getSize(widthSpec));
+                super.onMeasure(MeasureSpec.makeMeasureSpec(width,MeasureSpec.EXACTLY),heightSpec);
+            }
+        };
+        row.setGravity(Gravity.CENTER);
+        return row;
+    }
+    private TextView cameraControl(String name,Runnable task){
+        TextView item=label(name,13);
+        item.setSingleLine();
+        item.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        item.setCompoundDrawablePadding(dp(4));
+        item.setPadding(dp(9),0,dp(9),0);
+        item.setOnClickListener(v->{if(!working&&!review&&!choosing)task.run();});
+        item.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x38ffffff),null,shape(Color.WHITE,22)));
+        toolbar.addView(item,new LinearLayout.LayoutParams(0,dp(48),1));
+        return item;
+    }
+    private void indicator(TextView view,boolean active,int yes,int no){
+        int color=active?MINT:Color.WHITE;
+        android.graphics.drawable.Drawable icon=getDrawable(active?yes:no).mutate();
+        icon.setTint(color);
+        view.setCompoundDrawablesWithIntrinsicBounds(icon,null,null,null);
+        view.setTextColor(color);
+        view.setSelected(active);
+        view.setContentDescription(view.getText()+", "+Lang.text(active?R.string.ui_on:R.string.ui_off));
+    }
+    private void refreshIndicators(){
+        indicator(toggle,showOutline,R.drawable.ic_cam_guides,R.drawable.ic_cam_guides_off);
+        indicator(light,torch,R.drawable.ic_cam_flash,R.drawable.ic_cam_flash_off);
+    }
+    private void fitCameraBars(){
+        boolean compact=getResources().getConfiguration().screenHeightDp<480;
+        controls.setPadding(dp(8),dp(compact?2:10),dp(8),dp(compact?5:16));
+        FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)hint.getLayoutParams();
+        params.bottomMargin=dp(compact?4:12);
+        hint.setLayoutParams(params);
     }
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -100,35 +145,27 @@ public final class SmartCamera extends ComponentActivity {
             v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
             return insets;
         });
-        LinearLayout top=bar();
-        qualityButton=button(top,"",this::chooseQuality);
-        qualityButton.setBackground(shape(0x72000000,26));
+        FrameLayout top=new FrameLayout(this);
+        top.setPadding(dp(12),dp(4),dp(12),dp(4));
+        root.addView(top,-1,-2);
+        toolbar=cameraRow(360);
+        toolbar.setBackground(new android.graphics.drawable.InsetDrawable(shape(GLASS,22),0,dp(3),0,dp(3)));
+        top.addView(toolbar,new FrameLayout.LayoutParams(-1,dp(48),Gravity.CENTER));
+        qualityButton=cameraControl("",this::chooseQuality);
+        qualityButton.setCompoundDrawablesWithIntrinsicBounds(0,0,R.drawable.ic_cam_quality,0);
         updateQuality();
-        toggle=new Switch(this);
-        toggle.setText(Lang.text(R.string.ui_guides));
-        toggle.setTextSize(14);toggle.setTextColor(Color.WHITE);
-        toggle.setSwitchPadding(dp(6));
-        toggle.setGravity(Gravity.CENTER_VERTICAL);
-        toggle.setMaxLines(2);
-        toggle.setAutoSizeTextTypeUniformWithConfiguration(11,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        toggle.setChecked(showOutline);
-        int[][] states={{android.R.attr.state_checked},{}};
-        toggle.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{0xff8bf2ce,0xffced3d4}));
-        toggle.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff377762,0xff545b60}));
-        toggle.setOnCheckedChangeListener((view,checked)->{
-            showOutline=checked;
+        toggle=cameraControl(Lang.text(R.string.ui_guides),()->{
+            showOutline=!showOutline;
             holdUntil=SystemClock.elapsedRealtime()+400;
-            cameraPrefs.edit().putBoolean(SHOW_OUTLINE,checked).apply();
+            cameraPrefs.edit().putBoolean(SHOW_OUTLINE,showOutline).apply();
             outline.invalidate();
+            refreshIndicators();
         });
-        FrameLayout center=new FrameLayout(this);
-        top.addView(center,new LinearLayout.LayoutParams(0,dp(52),1.65f));
-        center.addView(toggle,new FrameLayout.LayoutParams(-2,-1,Gravity.CENTER));
+        light=cameraControl(Lang.text(R.string.ui_flash),this::toggleLight);
+        refreshIndicators();
         title=label(Lang.text(R.string.ui_crop),15);
-        title.setVisibility(View.GONE);center.addView(title,-1,-1);
-        light=button(top,Lang.text(R.string.ui_flash),this::toggleLight);
-        light.setShadowLayer(dp(3),0,dp(1),0xff000000);
-        toggle.setShadowLayer(dp(3),0,dp(1),0xff000000);
+        title.setVisibility(View.GONE);
+        top.addView(title,new FrameLayout.LayoutParams(-1,dp(48),Gravity.CENTER));
         stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         preview=new PreviewView(this);
         preview.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
@@ -140,44 +177,61 @@ public final class SmartCamera extends ComponentActivity {
             View shade=new View(this);
             boolean upper=gravity==Gravity.TOP;
             shade.setBackground(new GradientDrawable(upper?GradientDrawable.Orientation.TOP_BOTTOM:
-                GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0x95000000,0x48000000,0x00000000}));
-            full.addView(shade,new FrameLayout.LayoutParams(-1,dp(upper?148:194),gravity));
+                GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0x88000000,0x33000000,0x00000000}));
+            full.addView(shade,new FrameLayout.LayoutParams(-1,dp(upper?108:148),gravity));
         }
         full.addView(root,-1,-1);
-        hint=label(Lang.text(R.string.ui_opening_camera),14);
-        hint.setPadding(dp(16),dp(9),dp(16),dp(9));hint.setBackground(shape(0xd9222528,24));
+        hint=label(Lang.text(R.string.ui_opening_camera),13);
+        hint.setPadding(dp(13),dp(7),dp(13),dp(7));hint.setBackground(shape(GLASS,18));
         FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
-        badge.bottomMargin=dp(18);stage.addView(hint,badge);
-        LinearLayout bottom=bar();controls=bottom;
-        bottom.setPadding(dp(8),dp(16),dp(8),dp(20));
-        TextView gallery=button(bottom,Lang.text(R.string.ui_gallery),this::openGallery);
-        gallery.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
-        android.graphics.drawable.Drawable symbol=getDrawable(R.drawable.ic_gallery).mutate();
-        symbol.setTint(Color.WHITE);
-        gallery.setCompoundDrawablesWithIntrinsicBounds(null,symbol,null,null);
-        gallery.setCompoundDrawablePadding(dp(3));
-        shutter=new View(this);shutter.setContentDescription(Lang.text(R.string.ui_take_photo));
-        GradientDrawable circle=shape(Color.WHITE,40);circle.setStroke(dp(4),0xff8bf2ce);
-        shutter.setBackground(circle);shutter.setOnClickListener(v->capture());
-        bottom.addView(shutter,dp(70),dp(70));
+        stage.addView(hint,badge);
+        LinearLayout bottom=cameraRow(400);
+        controls=bottom;
+        LinearLayout.LayoutParams bottomParams=new LinearLayout.LayoutParams(-1,-2);
+        bottomParams.gravity=Gravity.CENTER_HORIZONTAL;
+        root.addView(bottom,bottomParams);
+        fitCameraBars();
+        FrameLayout left=new FrameLayout(this);
+        bottom.addView(left,new LinearLayout.LayoutParams(0,dp(64),1));
+        ImageButton gallery=new ImageButton(this);
+        gallery.setContentDescription(Lang.text(R.string.ui_gallery));
+        gallery.setTooltipText(Lang.text(R.string.ui_gallery));
+        gallery.setImageResource(R.drawable.ic_gallery);
+        gallery.setScaleType(ImageView.ScaleType.CENTER);
+        gallery.setPadding(0,0,0,0);
+        gallery.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x40ffffff),
+            new android.graphics.drawable.InsetDrawable(shape(GLASS,13),dp(4)),null));
+        gallery.setOnClickListener(v->openGallery());
+        left.addView(gallery,new FrameLayout.LayoutParams(dp(52),dp(52),Gravity.CENTER));
+        shutter=new View(this);
+        shutter.setContentDescription(Lang.text(R.string.ui_take_photo));
+        GradientDrawable ring=shape(0x44000000,32);
+        ring.setStroke(dp(2),Color.WHITE);
+        android.graphics.drawable.LayerDrawable release=new android.graphics.drawable.LayerDrawable(
+            new android.graphics.drawable.Drawable[]{ring,shape(Color.WHITE,32)});
+        release.setLayerInset(1,dp(5),dp(5),dp(5),dp(5));
+        shutter.setBackground(release);
+        shutter.setOnClickListener(v->capture());
+        bottom.addView(shutter,dp(62),dp(62));
         FrameLayout right=new FrameLayout(this);
-        bottom.addView(right,new LinearLayout.LayoutParams(0,dp(70),1));
+        bottom.addView(right,new LinearLayout.LayoutParams(0,dp(64),1));
         pageButton=new FrameLayout(this);
-        right.addView(pageButton,new FrameLayout.LayoutParams(dp(64),dp(64),Gravity.CENTER));
+        right.addView(pageButton,new FrameLayout.LayoutParams(dp(58),dp(58),Gravity.CENTER));
         thumbnail=new ImageView(this);
-        thumbnail.setBackground(shape(Color.WHITE,10));
+        thumbnail.setBackground(shape(Color.WHITE,13));
         thumbnail.setClipToOutline(true);
         thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        pageButton.addView(thumbnail,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.CENTER));
-        countLabel=label("",12);
+        pageButton.addView(thumbnail,new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.CENTER));
+        countLabel=label("",11);
         countLabel.setTextColor(0xff102720);
         countLabel.setBackground(shape(0xff8bf2ce,12));
-        countLabel.setMinWidth(dp(24));
+        countLabel.setMinWidth(dp(21));
         countLabel.setPadding(dp(5),0,dp(5),0);
         countLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        pageButton.addView(countLabel,new FrameLayout.LayoutParams(-2,dp(24),Gravity.BOTTOM|Gravity.END));
+        pageButton.addView(countLabel,new FrameLayout.LayoutParams(-2,dp(21),Gravity.BOTTOM|Gravity.END));
         pageButton.setOnClickListener(v->{if(!working&&!review&&!choosing&&foreground)finishPages();});
-        shutter.setElevation(dp(5));
+
         updateButtons();setContentView(full);
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)startCamera();
         else requestPermissions(new String[]{Manifest.permission.CAMERA},31);
@@ -209,13 +263,13 @@ public final class SmartCamera extends ComponentActivity {
                 try{
                     camera.getInitializationFuture().get();
                     started=true;
-                    light.setVisibility(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit()?View.VISIBLE:View.INVISIBLE);
+                    light.setVisibility(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit()?View.VISIBLE:View.GONE);
                 }catch(Exception e){fallback();}
             },getMainExecutor());
         }catch(Exception e){fallback();}
     }
     void updateQuality(){
-        qualityButton.setText(ScanQuality.LABELS[quality]+" ▾");
+        qualityButton.setText(ScanQuality.LABELS[quality]);
         qualityButton.setContentDescription(Lang.text(R.string.ui_camera_quality_340)+ScanQuality.LABELS[quality]+
             Lang.text(R.string.ui_up_to_341)+ScanQuality.EDGES[quality]+Lang.text(R.string.ui_pixels));
     }
@@ -228,14 +282,14 @@ public final class SmartCamera extends ComponentActivity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(12),dp(10),dp(12),dp(12));
         list.setBackground(shape(0xff1c2023,26));
-        TextView heading=label(Lang.text(R.string.ui_camera_quality),17);
+        TextView heading=label(Lang.text(R.string.ui_camera_quality),16);
         list.addView(heading,-1,dp(48));
         for(int i=0;i<ScanQuality.EDGES.length;i++){
             int id=i;
             LinearLayout row=new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(18),0,dp(18),0);
-            TextView name=label(ScanQuality.LABELS[i],16);
+            TextView name=label(ScanQuality.LABELS[i],14);
             name.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             TextView size=label(ScanQuality.EDGES[i]+" px",14);
             size.setTextColor(0xffb8c2c8);
@@ -250,7 +304,7 @@ public final class SmartCamera extends ComponentActivity {
                 cameraPrefs.edit().putInt(ScanQuality.KEY,id).apply();
                 updateQuality();sheet.dismiss();
             });
-            list.addView(row,-1,dp(54));
+            list.addView(row,-1,dp(48));
         }
         TextView close=label(Lang.text(R.string.ui_done),15);
         close.setTextColor(0xff8bf2ce);
@@ -272,7 +326,7 @@ public final class SmartCamera extends ComponentActivity {
     void toggleLight(){
         if(!started||review)return;
         torch=!torch;camera.enableTorch(torch);
-        light.setTextColor(torch?0xff8bf2ce:Color.WHITE);tracker.reset();
+        refreshIndicators();tracker.reset();
     }
     void updateButtons(){
         pageButton.setVisibility(pages.isEmpty()?View.INVISIBLE:View.VISIBLE);
@@ -457,11 +511,10 @@ public final class SmartCamera extends ComponentActivity {
                 if(isDestroyed()||isFinishing()){b.recycle();return;}
                 review=true;working=false;
                 root.setBackgroundColor(0xff101214);
-                if(torch){torch=false;camera.enableTorch(false);light.setTextColor(Color.WHITE);}
-                qualityButton.setVisibility(View.INVISIBLE);
-                light.setVisibility(View.INVISIBLE);
+                if(torch){torch=false;camera.enableTorch(false);refreshIndicators();}
+                toolbar.setVisibility(View.GONE);
                 outline.setVisibility(View.GONE);
-                toggle.setVisibility(View.GONE);title.setVisibility(View.VISIBLE);
+                title.setVisibility(View.VISIBLE);
                 crop=new Markup(this,b,true);
                 if(showOutline)crop.corners=q;
                 stage.addView(crop,stage.indexOfChild(hint),new FrameLayout.LayoutParams(-1,-1));
@@ -469,7 +522,7 @@ public final class SmartCamera extends ComponentActivity {
                 hint.setVisibility(View.GONE);
                 title.setText(soft?Lang.text(R.string.ui_check_focus):Lang.text(R.string.ui_crop));
                 controls.setVisibility(View.GONE);
-                TextView guideText=label(soft?Lang.text(R.string.ui_the_photo_may_be_blurry_check_it_before_cont):Lang.text(R.string.ui_adjust_the_page_corners),14);
+                TextView guideText=label(soft?Lang.text(R.string.ui_the_photo_may_be_blurry_check_it_before_cont):Lang.text(R.string.ui_adjust_the_page_corners),13);
                 guideText.setTextColor(soft?0xffffd17a:Color.WHITE);
                 root.addView(guideText,-1,dp(38));
                 LinearLayout actions=bar();
@@ -517,11 +570,10 @@ public final class SmartCamera extends ComponentActivity {
         stage.removeView(crop);crop=null;
         root.setBackgroundColor(Color.TRANSPARENT);
         root.removeViews(root.indexOfChild(controls)+1,2);
-        toggle.setEnabled(true);toggle.setVisibility(View.VISIBLE);title.setVisibility(View.GONE);
-        qualityButton.setVisibility(View.VISIBLE);
+        toggle.setEnabled(true);title.setVisibility(View.GONE);
+        toolbar.setVisibility(View.VISIBLE);
         controls.setVisibility(View.VISIBLE);hint.setVisibility(View.VISIBLE);
         hint.setText(Lang.text(R.string.ui_point_at_the_next_page));
-        if(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit())light.setVisibility(View.VISIBLE);
         tracker.reset();outline.points=null;outline.setVisibility(View.VISIBLE);shutter.setAlpha(1);
         updateButtons();holdUntil=SystemClock.elapsedRealtime()+1500;review=false;
     }
@@ -551,6 +603,7 @@ public final class SmartCamera extends ComponentActivity {
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration config){
         super.onConfigurationChanged(config);
+        fitCameraBars();
         tracker.reset();
         outline.points=null;
         outline.invalidate();
