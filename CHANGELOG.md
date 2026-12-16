@@ -1,5 +1,11 @@
 # SCNDOC changelog
 
+## 1.5.2
+
+- Smart Camera now supports portrait and landscape framing.
+- The crop preview follows the viewfinder orientation at shutter time, even if you turn the phone while the photo is processing.
+- Gallery imports keep their original orientation.
+
 ## 1.5.1
 
 - Smart Camera now takes photos only when you tap the shutter. Edge detection and crop guides remain available.

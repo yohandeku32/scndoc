@@ -327,12 +327,15 @@ public final class SmartCamera extends ComponentActivity {
             }
             float[] q=CameraEngine.find(y,w,h);
             float detail=q==null?0:FocusGuide.detail(y,w,h,q);
-            float[] corners=FocusGuide.rotate(q,frame.getImageInfo().getRotationDegrees());
+            int frameRotation=frame.getImageInfo().getRotationDegrees();
             int brightness=(int)(sum/y.length);
             runOnUiThread(()->{
                 if(!foreground||working||review||choosing||!started||isFinishing()||now<holdUntil||
                         SystemClock.elapsedRealtime()-now>350)return;
-                outline.points=tracker.update(corners,now);
+                CameraInfo info=camera.getCameraInfo();
+                int angle=info==null||preview.getDisplay()==null?frameRotation:
+                    info.getSensorRotationDegrees(preview.getDisplay().getRotation());
+                outline.points=tracker.update(FocusGuide.rotate(q,angle),now);
                 String message=FocusGuide.check(tracker.observation,brightness,detail);
                 outline.invalidate();
                 String side=limit==0?"":limit==1||!pages.isEmpty()?Lang.text(R.string.ui_back_347):Lang.text(R.string.ui_front_348);
@@ -378,7 +381,7 @@ public final class SmartCamera extends ComponentActivity {
         if(uri==null){resumeCamera(Lang.text(R.string.ui_point_at_the_document));return;}
         working=true;toggle.setEnabled(false);shutter.setAlpha(.4f);
         hint.setText(Lang.text(R.string.ui_opening_photo));
-        worker.execute(()->decode(null,uri));
+        worker.execute(()->decode(null,uri,null));
     }
     void resumeCamera(String message){
         working=false;toggle.setEnabled(true);shutter.setAlpha(1);
@@ -390,6 +393,9 @@ public final class SmartCamera extends ComponentActivity {
         working=true;toggle.setEnabled(false);hint.setText(Lang.text(R.string.ui_taking_photo));
         shutter.setAlpha(.4f);
         try{
+            int rotation=preview.getDisplay().getRotation();
+            CapturePose pose=new CapturePose(preview.getWidth(),preview.getHeight(),
+                camera.getCameraInfo().getSensorRotationDegrees(rotation));
             raw=File.createTempFile("capture-",".jpg",getCacheDir());
             File file=raw;
             camera.takePicture(new ImageCapture.OutputFileOptions.Builder(file).build(),getMainExecutor(),
@@ -397,7 +403,7 @@ public final class SmartCamera extends ComponentActivity {
                     @Override public void onError(ImageCaptureException e){retry();}
                     @Override public void onImageSaved(ImageCapture.OutputFileResults result){
                         if(isDestroyed()||isFinishing()){file.delete();return;}
-                        worker.execute(()->decode(file,null));
+                        worker.execute(()->decode(file,null,pose));
                     }
                 });
         }catch(Exception e){retry();}
@@ -407,16 +413,37 @@ public final class SmartCamera extends ComponentActivity {
         working=false;toggle.setEnabled(true);shutter.setAlpha(1);holdUntil=SystemClock.elapsedRealtime()+1800;
         hint.setText(Lang.text(R.string.ui_could_not_take_photo_try_again));
     }
-    void decode(File file,Uri photo){
+    private static Bitmap alignCapture(Bitmap image,File file,CapturePose pose){
+        if(pose==null||pose.correction(image.getWidth(),image.getHeight(),0)==0)return image;
+        int exif=0;
+        try{
+            android.media.ExifInterface metadata=new android.media.ExifInterface(file.getAbsolutePath());
+            switch(metadata.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,1)){
+                case android.media.ExifInterface.ORIENTATION_ROTATE_90: exif=90;break;
+                case android.media.ExifInterface.ORIENTATION_ROTATE_180: exif=180;break;
+                case android.media.ExifInterface.ORIENTATION_ROTATE_270: exif=270;break;
+            }
+        }catch(IOException ignored){
+            // Use the camera sensor rotation when metadata is missing.
+        }
+        int degrees=pose.correction(image.getWidth(),image.getHeight(),exif);
+        Matrix transform=new Matrix();
+        transform.setRotate(degrees);
+        Bitmap aligned=Bitmap.createBitmap(image,0,0,image.getWidth(),image.getHeight(),transform,false);
+        if(aligned!=image)image.recycle();
+        return aligned;
+    }
+    void decode(File file,Uri photo,CapturePose pose){
         try{
             ImageDecoder.Source source=photo==null?ImageDecoder.createSource(file):
                 ImageDecoder.createSource(getContentResolver(),photo);
-            Bitmap b=ImageDecoder.decodeBitmap(source,(decoder,info,src)->{
+            Bitmap decoded=ImageDecoder.decodeBitmap(source,(decoder,info,src)->{
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int w=info.getSize().getWidth(),h=info.getSize().getHeight();
                 float k=ScanQuality.scale(w,h,quality);
                 decoder.setTargetSize(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));
             });
+            Bitmap b=alignCapture(decoded,file,pose);
             float k=Math.min(1f,1200f/Math.max(b.getWidth(),b.getHeight()));
             int w=Math.max(1,Math.round(b.getWidth()*k)),h=Math.max(1,Math.round(b.getHeight()*k));
             Bitmap sample=Bitmap.createScaledBitmap(b,w,h,true);
@@ -521,6 +548,13 @@ public final class SmartCamera extends ComponentActivity {
             case FocusGuide.READY: return Lang.text(R.string.ui_ready);
             default: return value;
         }
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        tracker.reset();
+        outline.points=null;
+        outline.invalidate();
+        holdUntil=SystemClock.elapsedRealtime()+350;
     }
     @Override protected void onResume(){super.onResume();foreground=true;tracker.reset();outline.points=null;outline.invalidate();}
     @Override protected void onPause(){foreground=false;super.onPause();}

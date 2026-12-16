@@ -1,0 +1,3 @@
+• Kamera mendukung posisi potret dan lanskap.
+• Pratinjau potong mengikuti orientasi kamera saat tombol foto ditekan, meskipun HP diputar selama pemrosesan.
+• Orientasi foto dari galeri tetap mengikuti berkas asli.
