@@ -104,7 +104,7 @@ public final class SmartCamera extends ComponentActivity {
         qualityButton.setBackground(shape(0x72000000,26));
         updateQuality();
         toggle=new Switch(this);
-        toggle.setText("Garis bantu");
+        toggle.setText(Lang.text(R.string.ui_guides));
         toggle.setTextSize(14);toggle.setTextColor(Color.WHITE);
         toggle.setSwitchPadding(dp(6));
         toggle.setGravity(Gravity.CENTER_VERTICAL);
@@ -123,9 +123,9 @@ public final class SmartCamera extends ComponentActivity {
         FrameLayout center=new FrameLayout(this);
         top.addView(center,new LinearLayout.LayoutParams(0,dp(52),1.65f));
         center.addView(toggle,new FrameLayout.LayoutParams(-2,-1,Gravity.CENTER));
-        title=label("Potong",15);
+        title=label(Lang.text(R.string.ui_crop),15);
         title.setVisibility(View.GONE);center.addView(title,-1,-1);
-        light=button(top,"Lampu",this::toggleLight);
+        light=button(top,Lang.text(R.string.ui_flash),this::toggleLight);
         light.setShadowLayer(dp(3),0,dp(1),0xff000000);
         toggle.setShadowLayer(dp(3),0,dp(1),0xff000000);
         stage=new FrameLayout(this);root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
@@ -143,7 +143,7 @@ public final class SmartCamera extends ComponentActivity {
             full.addView(shade,new FrameLayout.LayoutParams(-1,dp(upper?148:194),gravity));
         }
         full.addView(root,-1,-1);
-        hint=label("Menyiapkan kamera…",14);
+        hint=label(Lang.text(R.string.ui_opening_camera),14);
         hint.setPadding(dp(16),dp(9),dp(16),dp(9));hint.setBackground(shape(0xd9222528,24));
         FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
         badge.bottomMargin=dp(18);stage.addView(hint,badge);
@@ -153,11 +153,11 @@ public final class SmartCamera extends ComponentActivity {
             auto=!auto;getPreferences(0).edit().putBoolean("auto",auto).apply();
             guide.reset();updateButtons();
         });
-        shutter=new View(this);shutter.setContentDescription("Ambil foto");
+        shutter=new View(this);shutter.setContentDescription(Lang.text(R.string.ui_take_photo));
         GradientDrawable circle=shape(Color.WHITE,40);circle.setStroke(dp(4),0xff8bf2ce);
         shutter.setBackground(circle);shutter.setOnClickListener(v->capture());
         bottom.addView(shutter,dp(70),dp(70));
-        TextView gallery=button(bottom,"Galeri",this::openGallery);
+        TextView gallery=button(bottom,Lang.text(R.string.ui_gallery),this::openGallery);
         gallery.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
         android.graphics.drawable.Drawable symbol=getDrawable(R.drawable.ic_gallery).mutate();
         symbol.setTint(Color.WHITE);
@@ -211,8 +211,8 @@ public final class SmartCamera extends ComponentActivity {
     }
     void updateQuality(){
         qualityButton.setText(ScanQuality.LABELS[quality]+" ▾");
-        qualityButton.setContentDescription("Kualitas kamera, "+ScanQuality.LABELS[quality]+
-            ", hingga "+ScanQuality.EDGES[quality]+" piksel");
+        qualityButton.setContentDescription(Lang.text(R.string.ui_camera_quality_340)+ScanQuality.LABELS[quality]+
+            Lang.text(R.string.ui_up_to_341)+ScanQuality.EDGES[quality]+Lang.text(R.string.ui_pixels));
     }
     void chooseQuality(){
         if(working||review||choosing)return;
@@ -223,7 +223,7 @@ public final class SmartCamera extends ComponentActivity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(12),dp(10),dp(12),dp(12));
         list.setBackground(shape(0xff1c2023,26));
-        TextView heading=label("Kualitas kamera",17);
+        TextView heading=label(Lang.text(R.string.ui_camera_quality),17);
         list.addView(heading,-1,dp(48));
         for(int i=0;i<ScanQuality.EDGES.length;i++){
             int id=i;
@@ -247,7 +247,7 @@ public final class SmartCamera extends ComponentActivity {
             });
             list.addView(row,-1,dp(54));
         }
-        TextView close=label("Selesai",15);
+        TextView close=label(Lang.text(R.string.ui_done),15);
         close.setTextColor(0xff8bf2ce);
         close.setOnClickListener(v->sheet.dismiss());
         list.addView(close,-1,dp(48));
@@ -270,9 +270,9 @@ public final class SmartCamera extends ComponentActivity {
         light.setTextColor(torch?0xff8bf2ce:Color.WHITE);guide.reset();tracker.reset();
     }
     void updateButtons(){
-        mode.setText(auto?"Otomatis":"Manual");
+        mode.setText(auto?Lang.text(R.string.ui_auto):"Manual");
         mode.setTextColor(auto?0xff8bf2ce:Color.WHITE);
-        done.setText("Selesai ("+pages.size()+")");
+        done.setText(Lang.text(R.string.ui_done_346)+pages.size()+")");
         done.setVisibility(pages.isEmpty()?View.GONE:View.VISIBLE);
 
     }
@@ -311,8 +311,8 @@ public final class SmartCamera extends ComponentActivity {
                 outline.points=tracker.update(corners,now);
                 String message=guide.update(tracker.observation,brightness,detail,now);
                 outline.invalidate();
-                String side=limit==0?"":limit==1||!pages.isEmpty()?"Belakang · ":"Depan · ";
-                hint.setText(side+(auto?message:FocusGuide.HOLD.equals(message)?"Siap":message));
+                String side=limit==0?"":limit==1||!pages.isEmpty()?Lang.text(R.string.ui_back_347):Lang.text(R.string.ui_front_348);
+                hint.setText(side+guideLabel(!auto&&FocusGuide.HOLD.equals(message)?FocusGuide.READY:message));
                 if(auto&&guide.progress>=1)capture();
             });
         }finally{frame.close();}
@@ -349,14 +349,14 @@ public final class SmartCamera extends ComponentActivity {
             photoPicker.launch(new PickVisualMediaRequest.Builder()
                 .setMediaType(PickVisualMedia.ImageOnly.INSTANCE).build());
         }catch(ActivityNotFoundException e){
-            resumeCamera("Galeri tidak tersedia");
+            resumeCamera(Lang.text(R.string.ui_gallery_unavailable));
         }
     }
     void pickedPhoto(Uri uri){
         if(isDestroyed()||isFinishing())return;
-        if(uri==null){resumeCamera("Arahkan ke dokumen");return;}
+        if(uri==null){resumeCamera(Lang.text(R.string.ui_point_at_the_document));return;}
         working=true;toggle.setEnabled(false);shutter.setAlpha(.4f);
-        hint.setText("Membuka foto…");
+        hint.setText(Lang.text(R.string.ui_opening_photo));
         worker.execute(()->decode(null,uri));
     }
     void resumeCamera(String message){
@@ -366,7 +366,7 @@ public final class SmartCamera extends ComponentActivity {
     }
     void capture(){
         if(awaitingUnlock||!started||working||review||choosing||!foreground)return;
-        working=true;toggle.setEnabled(false);guide.reset();hint.setText("Memotret…");
+        working=true;toggle.setEnabled(false);guide.reset();hint.setText(Lang.text(R.string.ui_taking_photo));
         shutter.setAlpha(.4f);
         try{
             raw=File.createTempFile("capture-",".jpg",getCacheDir());
@@ -384,7 +384,7 @@ public final class SmartCamera extends ComponentActivity {
     void retry(){
         if(raw!=null)raw.delete();
         working=false;toggle.setEnabled(true);shutter.setAlpha(1);holdUntil=SystemClock.elapsedRealtime()+1800;
-        hint.setText("Gagal memotret. Coba lagi.");
+        hint.setText(Lang.text(R.string.ui_could_not_take_photo_try_again));
     }
     void decode(File file,Uri photo){
         try{
@@ -419,27 +419,27 @@ public final class SmartCamera extends ComponentActivity {
                 stage.addView(crop,stage.indexOfChild(hint),new FrameLayout.LayoutParams(-1,-1));
                 // Keep the crop handles unobstructed.
                 hint.setVisibility(View.GONE);
-                title.setText(soft?"Cek fokus":"Potong");
+                title.setText(soft?Lang.text(R.string.ui_check_focus):Lang.text(R.string.ui_crop));
                 controls.setVisibility(View.GONE);done.setVisibility(View.GONE);
-                TextView guideText=label(soft?"Foto mungkin buram. Periksa sebelum lanjut.":"Sesuaikan sudut kertas",14);
+                TextView guideText=label(soft?Lang.text(R.string.ui_the_photo_may_be_blurry_check_it_before_cont):Lang.text(R.string.ui_adjust_the_page_corners),14);
                 guideText.setTextColor(soft?0xffffd17a:Color.WHITE);
                 root.addView(guideText,-1,dp(38));
                 LinearLayout actions=bar();
-                button(actions,photo==null?"Ulang":"Batal",this::retake);
-                if(limit==0||pages.size()+1<limit)button(actions,limit>0?"Belakang":"+ Halaman",()->save(false));
-                TextView use=button(actions,"Selesai",()->save(true));
+                button(actions,photo==null?Lang.text(R.string.ui_reset_166):Lang.text(R.string.ui_cancel),this::retake);
+                if(limit==0||pages.size()+1<limit)button(actions,limit>0?Lang.text(R.string.ui_back_357):Lang.text(R.string.ui_page_358),()->save(false));
+                TextView use=button(actions,Lang.text(R.string.ui_done),()->save(true));
                 use.setBackground(shape(0xff8bf2ce,26));use.setTextColor(0xff10251f);
             });
         }catch(Exception e){
             runOnUiThread(()->{
                 if(isDestroyed()||isFinishing())return;
-                if(photo==null)retry();else resumeCamera("Foto tidak bisa dibuka");
+                if(photo==null)retry();else resumeCamera(Lang.text(R.string.ui_could_not_open_photo));
             });
         }finally{if(file!=null)file.delete();}
     }
     void save(boolean finishAfter){
-        if(!Paper.valid(crop.corners)){toast("Periksa keempat sudut");return;}
-        working=true;crop.setEnabled(false);title.setText("Menyimpan…");
+        if(!Paper.valid(crop.corners)){toast(Lang.text(R.string.ui_check_all_four_corners));return;}
+        working=true;crop.setEnabled(false);title.setText(Lang.text(R.string.ui_saving));
         float[] q=crop.corners.clone();
         Bitmap b=crop.page;
         worker.execute(()->{
@@ -460,7 +460,7 @@ public final class SmartCamera extends ComponentActivity {
                 });
             }catch(Exception e){
                 if(out!=null)out.delete();
-                runOnUiThread(()->{working=false;crop.setEnabled(true);title.setText("Potong");toast("Gagal menyimpan halaman");});
+                runOnUiThread(()->{working=false;crop.setEnabled(true);title.setText(Lang.text(R.string.ui_crop));toast(Lang.text(R.string.ui_could_not_save_page));});
             }
         });
     }
@@ -472,7 +472,7 @@ public final class SmartCamera extends ComponentActivity {
         toggle.setEnabled(true);toggle.setVisibility(View.VISIBLE);title.setVisibility(View.GONE);
         qualityButton.setVisibility(View.VISIBLE);
         controls.setVisibility(View.VISIBLE);hint.setVisibility(View.VISIBLE);
-        hint.setText("Arahkan ke halaman berikutnya");
+        hint.setText(Lang.text(R.string.ui_point_at_the_next_page));
         if(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit())light.setVisibility(View.VISIBLE);
         tracker.reset();outline.points=null;outline.setVisibility(View.VISIBLE);shutter.setAlpha(1);
         guide.reset();updateButtons();holdUntil=SystemClock.elapsedRealtime()+1500;review=false;
@@ -498,6 +498,18 @@ public final class SmartCamera extends ComponentActivity {
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
         if(UnlockActivity.handle(this,code,result))awaitingUnlock=false;
+    }
+    private String guideLabel(String value){
+        switch(value){
+            case FocusGuide.ALIGN: return Lang.text(R.string.ui_point_at_the_document);
+            case FocusGuide.CLOSER: return Lang.text(R.string.ui_move_closer);
+            case FocusGuide.BACK: return Lang.text(R.string.ui_move_farther_away);
+            case FocusGuide.LIGHT: return Lang.text(R.string.ui_add_more_light);
+            case FocusGuide.FOCUS: return Lang.text(R.string.ui_tap_to_focus);
+            case FocusGuide.HOLD: return Lang.text(R.string.ui_hold_steady);
+            case FocusGuide.READY: return Lang.text(R.string.ui_ready);
+            default: return value;
+        }
     }
     @Override protected void onResume(){super.onResume();foreground=true;guide.reset();tracker.reset();outline.points=null;outline.invalidate();}
     @Override protected void onPause(){foreground=false;super.onPause();}

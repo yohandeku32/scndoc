@@ -1,5 +1,10 @@
 # SCNDOC changelog
 
+## 1.5
+
+- Choose Bahasa Indonesia or English in Settings. SCNDOC remembers your choice across restarts.
+- Switch languages across the camera, editor, PDF tools, and offline version history.
+
 ## 1.4.2
 
 - Introduced a black S with a green scan line on a white background.

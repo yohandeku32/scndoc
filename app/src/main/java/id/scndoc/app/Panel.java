@@ -46,7 +46,7 @@ final class Panel {
         }
         if(!compact){
             ImageView close=a.icon(R.drawable.ic_close,a.secondary);
-            close.setContentDescription("Tutup");
+            close.setContentDescription(Lang.text(R.string.ui_close));
             a.clickable(close,dialog::dismiss,Color.TRANSPARENT,24);
             header.addView(close,dp(48),dp(48));
         }
@@ -94,7 +94,7 @@ final class Panel {
         show();
     }
     void confirm(String message,String label,Runnable ok){
-        note(message);action("Batal",false,this::close);action(label,true,()->{close();ok.run();});show();
+        note(message);action(Lang.text(R.string.ui_cancel),false,this::close);action(label,true,()->{close();ok.run();});show();
     }
     void row(String label,int icon,int tint,Runnable task){
         LinearLayout item=a.line(content);item.setPadding(dp(5),dp(8),dp(5),dp(8));

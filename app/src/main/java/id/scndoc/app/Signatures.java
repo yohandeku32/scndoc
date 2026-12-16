@@ -18,8 +18,8 @@ final class Signatures {
     void menu(){menu(false);}
     void menu(boolean seal){
         if(a.shown==null)return;
-        Panel p=new Panel(a,"Paraf & Stempel",R.drawable.ic_pen,0xff5842a8,false);
-        Panel.Choice tabs=p.choose("",new String[]{"Tanda tangan","Stempel"},seal?1:0);
+        Panel p=new Panel(a,Lang.text(R.string.ui_sign_stamp),R.drawable.ic_pen,0xff5842a8,false);
+        Panel.Choice tabs=p.choose("",new String[]{Lang.text(R.string.ui_signature),Lang.text(R.string.ui_stamp)},seal?1:0);
         tabs.changed=selected->{
             while(p.content.getChildCount()>1)p.content.removeViewAt(1);
             contents(p,selected==1);
@@ -27,22 +27,22 @@ final class Signatures {
         contents(p,seal);p.show();
     }
     void contents(Panel p,boolean seal){
-        if(seal)p.row("Foto stempel",R.drawable.ic_camera,a.teal,()->{
+        if(seal)p.row(Lang.text(R.string.ui_photograph_stamp),R.drawable.ic_camera,a.teal,()->{
             if(a.checkSelfPermission(android.Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED)
                 a.camera(PHOTO);
             else a.requestPermissions(new String[]{android.Manifest.permission.CAMERA},PHOTO);
         });
-        else p.row("Buat tanda tangan",R.drawable.ic_pen,0xff5842a8,this::draw);
-        p.row(seal?"Impor gambar":"Impor foto",R.drawable.ic_import_doc,a.teal,()->a.startActivityForResult(
+        else p.row(Lang.text(R.string.ui_create_signature),R.drawable.ic_pen,0xff5842a8,this::draw);
+        p.row(seal?Lang.text(R.string.ui_import_image):Lang.text(R.string.ui_import_photo),R.drawable.ic_import_doc,a.teal,()->a.startActivityForResult(
             new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),seal?IMAGE:SIGN));
-        if(!seal)p.row("Paraf langsung",R.drawable.ic_add,Panel.GREEN,()->a.annotate(false));
+        if(!seal)p.row(Lang.text(R.string.ui_sign_directly),R.drawable.ic_add,Panel.GREEN,()->a.annotate(false));
         File[] saved=(seal?stamps():library()).listFiles(f->f.getName().endsWith(".png"));
         if(saved==null||saved.length==0)return;
         Arrays.sort(saved,(l,r)->Long.compare(r.lastModified(),l.lastModified()));
-        p.title("Koleksi");
+        p.title(Lang.text(R.string.ui_collection));
         for(File file:saved){
             LinearLayout row=a.line(p.content);
-            String label=seal?file.getName().substring(0,file.getName().length()-4):"Tanda tangan";
+            String label=seal?file.getName().substring(0,file.getName().length()-4):Lang.text(R.string.ui_signature);
             ImageView image=new ImageView(a);
             image.setContentDescription(label);image.setPadding(a.dp(5),a.dp(5),a.dp(5),a.dp(5));
             image.setBackground(a.shape(0xfff6f7fa,12));
@@ -58,18 +58,18 @@ final class Signatures {
                 p.close();
                 place(BitmapFactory.decodeFile(file.getPath()),false,seal,label);
             },Color.TRANSPARENT,14);
-            a.action(row,R.drawable.ic_delete,"Hapus "+label,()->{
+            a.action(row,R.drawable.ic_delete,Lang.text(R.string.ui_delete)+label,()->{
                 p.close();
-                new Panel(a,seal?"Hapus stempel?":"Hapus tanda tangan?",R.drawable.ic_delete,Panel.RED,true)
+                new Panel(a,seal?Lang.text(R.string.ui_delete_stamp):Lang.text(R.string.ui_delete_signature),R.drawable.ic_delete,Panel.RED,true)
                     .askDelete(()->{
-                        if(!file.delete())a.toast("Gagal menghapus");
+                        if(!file.delete())a.toast(Lang.text(R.string.ui_could_not_delete));
                         menu(seal);
                     });
             });
         }
     }
     void draw(){
-        Panel p=new Panel(a,"Tanda tangan",R.drawable.ic_pen,a.teal,false);
+        Panel p=new Panel(a,Lang.text(R.string.ui_signature),R.drawable.ic_pen,a.teal,false);
         Path path=new Path();
         View pad=new View(a){
             final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -86,12 +86,12 @@ final class Signatures {
             }
         };
         pad.setBackground(a.shape(0xfff4f6fa,18));p.content.addView(pad,-1,a.dp(190));
-        p.action("Ulang",false,()->{path.reset();pad.invalidate();});
-        p.action("Lanjut",true,()->{
-            if(path.isEmpty()){a.toast("Buat tanda tangan dulu");return;}
+        p.action(Lang.text(R.string.ui_reset_166),false,()->{path.reset();pad.invalidate();});
+        p.action(Lang.text(R.string.ui_next),true,()->{
+            if(path.isEmpty()){a.toast(Lang.text(R.string.ui_create_a_signature_first));return;}
             Bitmap b=Bitmap.createBitmap(pad.getWidth(),pad.getHeight(),Bitmap.Config.ARGB_8888);
             pad.draw(new Canvas(b));Bitmap ink=cut(b);
-            if(ink!=null){p.close();place(ink,true,false,"Paraf");}
+            if(ink!=null){p.close();place(ink,true,false,Lang.text(R.string.ui_sign));}
         });p.show();
     }
 
@@ -110,7 +110,7 @@ final class Signatures {
                 }catch(Exception ex){saved=false;}
                 finally{pending().delete();}
                 boolean success=saved;
-                a.runOnUiThread(()->{a.finishWork();a.toast(success?"PNG tersimpan":"Gagal menyimpan PNG");});
+                a.runOnUiThread(()->{a.finishWork();a.toast(success?Lang.text(R.string.ui_png_saved):Lang.text(R.string.ui_could_not_save_png));});
             });
             return true;
         }
@@ -122,7 +122,7 @@ final class Signatures {
         android.net.Uri uri=code==PHOTO?Capture.URI:data==null?null:data.getData();
         if(uri==null)return true;
         boolean seal=code!=SIGN;
-        a.busy=true;a.processing("Membuka gambar…");
+        a.busy=true;a.processing(Lang.text(R.string.ui_opening_image));
         a.worker.execute(()->{
             Bitmap source=null;
             try{
@@ -138,8 +138,8 @@ final class Signatures {
             a.runOnUiThread(()->{
                 a.finishWork();
                 if(a.isDestroyed()||a.current()==null)return;
-                if(b==null){a.toast("Gambar tidak tersedia");return;}
-                if(seal)select(b);else place(cut(b),true,false,"Paraf");
+                if(b==null){a.toast(Lang.text(R.string.ui_image_unavailable));return;}
+                if(seal)select(b);else place(cut(b),true,false,Lang.text(R.string.ui_sign));
             });
         });
         return true;
@@ -150,16 +150,16 @@ final class Signatures {
     void select(Bitmap image){
         Dialog dialog=screen();
         LinearLayout body=a.column();body.setFitsSystemWindows(true);body.setBackgroundColor(a.mist);
-        TextView title=a.text("Potong area stempel",17,a.ink);title.setGravity(Gravity.CENTER);
+        TextView title=a.text(Lang.text(R.string.ui_crop_stamp),17,a.ink);title.setGravity(Gravity.CENTER);
         body.addView(title,-1,a.dp(54));
         Markup crop=new Markup(a,image,true);
         body.addView(crop,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout bar=a.line(body);
-        a.cell(bar,a.button("Batal",false,dialog::dismiss),52,1);
-        a.cell(bar,a.button("Lanjut",true,()->{
+        a.cell(bar,a.button(Lang.text(R.string.ui_cancel),false,dialog::dismiss),52,1);
+        a.cell(bar,a.button(Lang.text(R.string.ui_next),true,()->{
             float[] q=crop.corners.clone();
-            if(!Paper.valid(q)){a.toast("Periksa posisi sudut");return;}
-            a.busy=true;dialog.dismiss();a.processing("Memisahkan tinta…");
+            if(!Paper.valid(q)){a.toast(Lang.text(R.string.ui_check_the_corners));return;}
+            a.busy=true;dialog.dismiss();a.processing(Lang.text(R.string.ui_extracting_ink));
             a.worker.execute(()->{
                 Bitmap seal=null;
                 try{
@@ -172,8 +172,8 @@ final class Signatures {
                 Bitmap ink=seal;
                 a.runOnUiThread(()->{
                     a.finishWork();if(a.isDestroyed()||a.current()==null)return;
-                    if(ink==null){a.toast("Tinta tidak terlihat. Coba latar lebih terang.");select(image);}
-                    else place(ink,true,true,"Stempel");
+                    if(ink==null){a.toast(Lang.text(R.string.ui_no_ink_detected_try_a_lighter_background));select(image);}
+                    else place(ink,true,true,Lang.text(R.string.ui_stamp));
                 });
             });
         }),52,1);
@@ -303,11 +303,11 @@ final class Signatures {
     }
 
     void store(Stamp stamp,String label,boolean export){
-        if(stamp.alpha==0){a.toast("Naikkan opasitas dulu");return;}
+        if(stamp.alpha==0){a.toast(Lang.text(R.string.ui_increase_opacity_first));return;}
         String name=StampInk.name(label);
-        if(name.isEmpty()){a.toast("Isi nama stempel");return;}
+        if(name.isEmpty()){a.toast(Lang.text(R.string.ui_enter_a_stamp_name));return;}
         File file=export?pending():new File(stamps(),name+".png");
-        if(!export&&file.exists()){a.toast("Nama sudah digunakan");return;}
+        if(!export&&file.exists()){a.toast(Lang.text(R.string.ui_name_already_in_use));return;}
         Bitmap image=stamp.isolated();
         a.busy=true;
         a.worker.execute(()->{
@@ -320,22 +320,22 @@ final class Signatures {
             a.runOnUiThread(()->{
                 a.finishWork();
                 if(a.isDestroyed())return;
-                if(!saved){file.delete();a.toast("Gagal menyimpan stempel");return;}
-                if(!export){a.toast("Stempel tersimpan");return;}
+                if(!saved){file.delete();a.toast(Lang.text(R.string.ui_could_not_save_stamp));return;}
+                if(!export){a.toast(Lang.text(R.string.ui_stamp_saved));return;}
                 try{
                     a.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .setType("image/png").addCategory(Intent.CATEGORY_OPENABLE)
                         .putExtra(Intent.EXTRA_TITLE,name+".png"),EXPORT);
-                }catch(ActivityNotFoundException ex){file.delete();a.toast("Penyimpanan tidak tersedia");}
+                }catch(ActivityNotFoundException ex){file.delete();a.toast(Lang.text(R.string.ui_storage_unavailable));}
             });
         });
     }
     void place(Bitmap ink,boolean fresh,boolean seal,String label){
-        if(ink==null||a.shown==null){a.toast("Gambar tidak tersedia");return;}
+        if(ink==null||a.shown==null){a.toast(Lang.text(R.string.ui_image_unavailable));return;}
         Dialog dialog=new Dialog(a,a.dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         LinearLayout body=a.column();body.setFitsSystemWindows(true);body.setBackgroundColor(a.mist);
         LinearLayout header=a.line(body);
-        a.cell(header,a.button("Batal",false,dialog::dismiss),48,1);
+        a.cell(header,a.button(Lang.text(R.string.ui_cancel),false,dialog::dismiss),48,1);
         Stamp stamp=new Stamp(ink,seal);stamp.configure();
         body.addView(stamp,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout form=a.column();form.setPadding(a.dp(14),0,a.dp(14),a.dp(8));
@@ -359,7 +359,7 @@ final class Signatures {
             }
         }else{
             int[] colors={0xff151515,0xff163d98,0xffbf2334};
-            String[] names={"Hitam","Biru","Merah"};
+            String[] names={Lang.text(R.string.ui_black),Lang.text(R.string.ui_blue),Lang.text(R.string.ui_red)};
             LinearLayout palette=a.line(form);
             for(int i=0;i<3;i++){
                 final int color=colors[i];
@@ -367,26 +367,26 @@ final class Signatures {
                 btn.setTextColor(a.dark?Color.WHITE:color);btn.setBackground(a.shape((color&0xffffff)|0x30000000,14));a.cell(palette,btn,44,1);
             }
         }
-        stamp.size=slider(form,"Ukuran",30,95,v->{stamp.zoom=(v+5)/100f;stamp.invalidate();});
-        stamp.turn=slider(form,"Rotasi",180,360,v->{stamp.rotation=v-180;stamp.invalidate();});
-        slider(form,"Opasitas",100,100,v->{stamp.alpha=Math.round(2.55f*v);stamp.resetInk();});
-        if(seal)slider(form,"Intensitas",100,150,v->{stamp.intensity=v;stamp.resetInk();});
-        CheckBox save=new CheckBox(a);save.setText("Simpan di koleksi perangkat");save.setTextColor(a.ink);
+        stamp.size=slider(form,Lang.text(R.string.ui_size),30,95,v->{stamp.zoom=(v+5)/100f;stamp.invalidate();});
+        stamp.turn=slider(form,Lang.text(R.string.ui_rotation),180,360,v->{stamp.rotation=v-180;stamp.invalidate();});
+        slider(form,Lang.text(R.string.ui_opacity),100,100,v->{stamp.alpha=Math.round(2.55f*v);stamp.resetInk();});
+        if(seal)slider(form,Lang.text(R.string.ui_intensity_329),100,150,v->{stamp.intensity=v;stamp.resetInk();});
+        CheckBox save=new CheckBox(a);save.setText(Lang.text(R.string.ui_save_to_local_collection));save.setTextColor(a.ink);
         if(fresh&&!seal)form.addView(save,-1,a.dp(48));
         if(seal){
             EditText name=new EditText(a);
-            name.setSingleLine();name.setHint("Nama stempel");name.setTextColor(a.ink);name.setHintTextColor(a.secondary);
+            name.setSingleLine();name.setHint(Lang.text(R.string.ui_stamp_name));name.setTextColor(a.ink);name.setHintTextColor(a.secondary);
             name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(50)});
             name.setBackground(a.shape(a.soft,14));name.setPadding(a.dp(14),0,a.dp(14),0);
             name.setText(label);form.addView(name,-1,a.dp(48));
             LinearLayout actions=a.line(form);
-            a.cell(actions,a.button("Simpan koleksi",false,()->store(stamp,name.getText().toString(),false)),50,1);
-            a.cell(actions,a.button("Ekspor PNG",false,()->store(stamp,name.getText().toString(),true)),50,1);
+            a.cell(actions,a.button(Lang.text(R.string.ui_save_to_collection),false,()->store(stamp,name.getText().toString(),false)),50,1);
+            a.cell(actions,a.button(Lang.text(R.string.ui_export_png),false,()->store(stamp,name.getText().toString(),true)),50,1);
         }
-        a.cell(header,a.button("Terapkan",true,()->{
-            if(stamp.alpha==0){a.toast("Naikkan opasitas dulu");return;}
+        a.cell(header,a.button(Lang.text(R.string.ui_apply),true,()->{
+            if(stamp.alpha==0){a.toast(Lang.text(R.string.ui_increase_opacity_first));return;}
 boolean keep=save.isChecked();
-            dialog.dismiss();a.busy=true;a.processing("Menyimpan…");
+            dialog.dismiss();a.busy=true;a.processing(Lang.text(R.string.ui_saving));
             a.worker.execute(()->{
                 ArrayList<File> added=new ArrayList<>();
                 try{
@@ -400,7 +400,7 @@ boolean keep=save.isChecked();
                     a.runOnUiThread(()->{a.checkpoint();a.pages.set(a.index,added.get(0));a.show();});
                 }catch(Exception e){
                     for(File f:added)f.delete();
-                    a.runOnUiThread(()->{a.finishWork();a.toast("Gagal menerapkan perubahan");});
+                    a.runOnUiThread(()->{a.finishWork();a.toast(Lang.text(R.string.ui_could_not_apply_changes));});
                 }
             });
         }),48,1);

@@ -1,0 +1,333 @@
+<resources>
+    <string name="ui_cards_on_a4" formatted="false">"Kartu di A4"</string>
+    <string name="ui_front" formatted="false">"Sisi depan"</string>
+    <string name="ui_back" formatted="false">"Sisi belakang"</string>
+    <string name="ui_rotate" formatted="false">"Putar"</string>
+    <string name="ui_swap_sides" formatted="false">"Tukar sisi"</string>
+    <string name="ui_add_side" formatted="false">"Tambah sisi"</string>
+    <string name="ui_arrange_on_a4" formatted="false">"Susun A4"</string>
+    <string name="ui_arranging_cards" formatted="false">"Menyusun kartu…"</string>
+    <string name="ui_could_not_arrange_cards" formatted="false">"Gagal menyusun kartu"</string>
+    <string name="ui_point_at_the_document" formatted="false">"Arahkan ke dokumen"</string>
+    <string name="ui_move_closer" formatted="false">"Dekatkan kamera"</string>
+    <string name="ui_move_farther_away" formatted="false">"Jauhkan kamera"</string>
+    <string name="ui_add_more_light" formatted="false">"Tambah cahaya"</string>
+    <string name="ui_tap_to_focus" formatted="false">"Ketuk untuk fokus"</string>
+    <string name="ui_hold_steady" formatted="false">"Tahan posisi"</string>
+    <string name="ui_ready" formatted="false">"Siap"</string>
+    <string name="ui_page" formatted="false">"Halaman "</string>
+    <string name="ui_camera_unavailable" formatted="false">"Kamera tidak tersedia"</string>
+    <string name="ui_scanner_unavailable" formatted="false">"Pemindai belum tersedia"</string>
+    <string name="ui_take_a_photo_with_the_phone_camera" formatted="false">"Gunakan kamera HP untuk mengambil foto?"</string>
+    <string name="ui_open_camera" formatted="false">"Buka kamera"</string>
+    <string name="ui_opening_camera" formatted="false">"Menyiapkan kamera…"</string>
+    <string name="ui_starting_scanner" formatted="false">"Menyiapkan pemindai…"</string>
+    <string name="ui_preparing_page" formatted="false">"Menyiapkan halaman…"</string>
+    <string name="ui_delete_document" formatted="false">"Hapus dokumen?"</string>
+    <string name="ui_delete_page" formatted="false">"Hapus halaman "</string>
+    <string name="ui_settings" formatted="false">"Pengaturan"</string>
+    <string name="ui_theme" formatted="false">"Tema"</string>
+    <string name="ui_system" formatted="false">"Sistem"</string>
+    <string name="ui_light" formatted="false">"Terang"</string>
+    <string name="ui_dark" formatted="false">"Gelap"</string>
+    <string name="ui_haptic_feedback" formatted="false">"Getaran sentuh"</string>
+    <string name="ui_off" formatted="false">"Mati"</string>
+    <string name="ui_on" formatted="false">"Aktif"</string>
+    <string name="ui_app_lock" formatted="false">"Kunci aplikasi"</string>
+    <string name="ui_camera_quality" formatted="false">"Kualitas kamera"</string>
+    <string name="ui_up_to" formatted="false">"Hingga "</string>
+    <string name="ui_import_resolution" formatted="false">"Resolusi impor"</string>
+    <string name="ui_default_effect" formatted="false">"Efek awal"</string>
+    <string name="ui_intensity" formatted="false">"Intensitas  ·  "</string>
+    <string name="ui_default_intensity" formatted="false">"Intensitas awal"</string>
+    <string name="ui_jpg_quality" formatted="false">"Kualitas JPG"</string>
+    <string name="ui_pdf_paper_size" formatted="false">"Kertas PDF"</string>
+    <string name="ui_original" formatted="false">"Asli"</string>
+    <string name="ui_save_changes" formatted="false">"Simpan perubahan"</string>
+    <string name="ui_set_up_a_screen_lock_in_android_settings" formatted="false">"Aktifkan kunci layar di pengaturan Android."</string>
+    <string name="ui_settings_saved" formatted="false">"Pengaturan tersimpan"</string>
+    <string name="ui_reset" formatted="false">"Atur ulang "</string>
+    <string name="ui_cancel" formatted="false">"Batal"</string>
+    <string name="ui_effects" formatted="false">"Efek"</string>
+    <string name="ui_effect_intensity" formatted="false">"Intensitas efek"</string>
+    <string name="ui_brightness" formatted="false">"Kecerahan"</string>
+    <string name="ui_contrast" formatted="false">"Kontras"</string>
+    <string name="ui_shadows" formatted="false">"Bayangan"</string>
+    <string name="ui_creases" formatted="false">"Lipatan"</string>
+    <string name="ui_whiten" formatted="false">"Putihkan"</string>
+    <string name="ui_sharpen" formatted="false">"Tajamkan"</string>
+    <string name="ui_noise" formatted="false">"Bintik"</string>
+    <string name="ui_keep_colors" formatted="false">"Jaga warna"</string>
+    <string name="ui_press_and_hold_to_compare" formatted="false">"Tahan gambar untuk membandingkan"</string>
+    <string name="ui_before_effects" formatted="false">"Sebelum efek"</string>
+    <string name="ui_on_89" formatted="false">", aktif"</string>
+    <string name="ui_off_90" formatted="false">", nonaktif"</string>
+    <string name="ui_no_effects" formatted="false">"Tanpa efek"</string>
+    <string name="ui_apply" formatted="false">"Terapkan"</string>
+    <string name="ui_some_pages_are_unavailable" formatted="false">"Ada halaman yang tidak tersedia"</string>
+    <string name="ui_scan" formatted="false">"Pindai "</string>
+    <string name="ui_scan_history" formatted="false">"Riwayat pindai"</string>
+    <string name="ui_clear_history" formatted="false">"Hapus riwayat"</string>
+    <string name="ui_clear_all_history" formatted="false">"Hapus semua riwayat?"</string>
+    <string name="ui_view_all" formatted="false">"Lihat semua"</string>
+    <string name="ui_pages_last_viewed_page" formatted="false">" halaman  ·  Terakhir di halaman "</string>
+    <string name="ui_options_for" formatted="false">"Opsi "</string>
+    <string name="ui_resume_editing" formatted="false">"Lanjutkan edit"</string>
+    <string name="ui_remove_from_history" formatted="false">"Hapus dari riwayat"</string>
+    <string name="ui_delete_scan" formatted="false">"Hapus hasil pindai?"</string>
+    <string name="ui_document_options" formatted="false">"Opsi dokumen"</string>
+    <string name="ui_more" formatted="false">"Lainnya"</string>
+    <string name="ui_arrange_cards_on_a4" formatted="false">"Susun kartu A4"</string>
+    <string name="ui_trash" formatted="false">"Tempat Sampah"</string>
+    <string name="ui_delete_page_111" formatted="false">"Hapus halaman"</string>
+    <string name="ui_check_for_updates" formatted="false">"Periksa pembaruan"</string>
+    <string name="ui_version_history" formatted="false">"Riwayat versi"</string>
+    <string name="ui_hello_where_to_start" formatted="false">"Halo! Mau mulai\ndari mana?"</string>
+    <string name="ui_scan_115" formatted="false">"Pindai"</string>
+    <string name="ui_import" formatted="false">"Impor"</string>
+    <string name="ui_convert" formatted="false">"Konversi"</string>
+    <string name="ui_folders" formatted="false">"Folder"</string>
+    <string name="ui_search_documents_or_folders" formatted="false">"Cari dokumen atau folder"</string>
+    <string name="ui_tools" formatted="false">"Alat"</string>
+    <string name="ui_scan_card" formatted="false">"Pindai kartu"</string>
+    <string name="ui_eraser" formatted="false">"Penghapus"</string>
+    <string name="ui_sign_stamp" formatted="false">"Paraf &amp; Stempel"</string>
+    <string name="ui_copy_text_ocr" formatted="false">"Salin teks (OCR)"</string>
+    <string name="ui_home" formatted="false">"Beranda"</string>
+    <string name="ui_saved_documents" formatted="false">"Dokumen tersimpan"</string>
+    <string name="ui_no_documents_yet" formatted="false">"Belum ada dokumen"</string>
+    <string name="ui_no_documents_found" formatted="false">"Dokumen tidak ditemukan"</string>
+    <string name="ui_search_results" formatted="false">"Hasil pencarian"</string>
+    <string name="ui_saved_pdfs" formatted="false">"PDF tersimpan"</string>
+    <string name="ui_recent_pdfs" formatted="false">"PDF terbaru"</string>
+    <string name="ui_add_page" formatted="false">"Tambah halaman"</string>
+    <string name="ui_back_to_home" formatted="false">"Kembali ke beranda"</string>
+    <string name="ui_save_to_folder" formatted="false">"Simpan ke folder"</string>
+    <string name="ui_share" formatted="false">"Bagikan"</string>
+    <string name="ui_export" formatted="false">"Ekspor"</string>
+    <string name="ui_page_preview" formatted="false">"Pratinjau halaman"</string>
+    <string name="ui_undo" formatted="false">"Urungkan"</string>
+    <string name="ui_previous_page" formatted="false">"Halaman sebelumnya"</string>
+    <string name="ui_next_page" formatted="false">"Halaman berikutnya"</string>
+    <string name="ui_redo" formatted="false">"Ulangi"</string>
+    <string name="ui_crop" formatted="false">"Potong"</string>
+    <string name="ui_erase" formatted="false">"Hapus"</string>
+    <string name="ui_text" formatted="false">"Teks"</string>
+    <string name="ui_add" formatted="false">"Tambah"</string>
+    <string name="ui_grayscale" formatted="false">"Abu-abu"</string>
+    <string name="ui_photocopy" formatted="false">"Fotokopi"</string>
+    <string name="ui_clean" formatted="false">"Bersih"</string>
+    <string name="ui_smart" formatted="false">"Pintar"</string>
+    <string name="ui_brush_over_the_area_to_erase" formatted="false">"Usap bagian yang ingin dihapus"</string>
+    <string name="ui_drag_the_four_page_corners" formatted="false">"Geser empat sudut kertas"</string>
+    <string name="ui_sign_directly_in_the_signature_area" formatted="false">"Tulis langsung di area tanda tangan"</string>
+    <string name="ui_brush_size" formatted="false">"Ukuran kuas"</string>
+    <string name="ui_reset_166" formatted="false">"Ulang"</string>
+    <string name="ui_check_the_corners" formatted="false">"Periksa posisi sudut"</string>
+    <string name="ui_select_an_area_first" formatted="false">"Pilih area dulu"</string>
+    <string name="ui_add_a_signature_first" formatted="false">"Tulis tanda tangan dulu"</string>
+    <string name="ui_erasing" formatted="false">"Menghapus…"</string>
+    <string name="ui_straightening_edges" formatted="false">"Merapikan tepi…"</string>
+    <string name="ui_could_not_apply_changes" formatted="false">"Gagal menerapkan perubahan"</string>
+    <string name="ui_reading_text" formatted="false">"Membaca teks…"</string>
+    <string name="ui_no_text_detected" formatted="false">"Teks belum terbaca"</string>
+    <string name="ui_ocr_results" formatted="false">"Hasil OCR"</string>
+    <string name="ui_scanned_text" formatted="false">"Teks hasil pindai"</string>
+    <string name="ui_copy_text" formatted="false">"Salin teks"</string>
+    <string name="ui_text_copied" formatted="false">"Teks disalin"</string>
+    <string name="ui_could_not_open_folder" formatted="false">"Folder tidak dapat dibuka"</string>
+    <string name="ui_create_a_folder_to_save_pdfs_on_this_device" formatted="false">"Buat folder pertama untuk menyimpan PDF di perangkat ini."</string>
+    <string name="ui_create_folder" formatted="false">"Buat folder"</string>
+    <string name="ui_new_folder" formatted="false">"Folder baru"</string>
+    <string name="ui_folder_name" formatted="false">"Nama folder"</string>
+    <string name="ui_create" formatted="false">"Buat"</string>
+    <string name="ui_avoid_slashes_and_leading_periods" formatted="false">"Masukkan nama tanpa garis miring atau titik di awal."</string>
+    <string name="ui_could_not_create_folder" formatted="false">"Folder tidak dapat dibuat."</string>
+    <string name="ui_this_folder_is_empty" formatted="false">"Folder ini masih kosong."</string>
+    <string name="ui_add_to_editor" formatted="false">"Tambahkan ke editor"</string>
+    <string name="ui_delete_pdf" formatted="false">"Hapus PDF"</string>
+    <string name="ui_delete_pdf_190" formatted="false">"Hapus PDF?"</string>
+    <string name="ui_moved_to_trash" formatted="false">"Dipindahkan ke Tempat Sampah"</string>
+    <string name="ui_could_not_move_pdf" formatted="false">"Gagal memindahkan PDF"</string>
+    <string name="ui_back_193" formatted="false">"Kembali"</string>
+    <string name="ui_save_here" formatted="false">"Simpan di sini"</string>
+    <string name="ui_pdf_all_pages" formatted="false">"PDF · Semua halaman ("</string>
+    <string name="ui_jpg_page" formatted="false">"JPG · Halaman "</string>
+    <string name="ui_preparing" formatted="false">"Menyiapkan "</string>
+    <string name="ui_no_sharing_apps_available" formatted="false">"Tidak ada aplikasi untuk berbagi"</string>
+    <string name="ui_could_not_prepare_document" formatted="false">"Gagal menyiapkan dokumen"</string>
+    <string name="ui_paper_size" formatted="false">"Ukuran kertas"</string>
+    <string name="ui_all_pages" formatted="false">"Semua halaman ("</string>
+    <string name="ui_only_page" formatted="false">"Hanya halaman "</string>
+    <string name="ui_file_size" formatted="false">"Ukuran file"</string>
+    <string name="ui_target_kb_optional" formatted="false">"Target KB (opsional)"</string>
+    <string name="ui_leave_blank_to_keep_the_original_quality_the" formatted="false">"Kosongkan untuk mempertahankan kualitas. Target KB bersifat perkiraan."</string>
+    <string name="ui_save" formatted="false">"Simpan"</string>
+    <string name="ui_enter_a_valid_size_in_kb" formatted="false">"Masukkan ukuran dalam KB yang valid."</string>
+    <string name="ui_add_a_page_first" formatted="false">"Tambahkan halaman dulu"</string>
+    <string name="ui_page_unavailable" formatted="false">"Halaman tidak tersedia"</string>
+    <string name="ui_saved" formatted="false">"Tersimpan · "</string>
+    <string name="ui_over_target" formatted="false">" (melebihi target)"</string>
+    <string name="ui_allow_camera_access_to_photograph_stamps" formatted="false">"Izin kamera diperlukan untuk memotret stempel"</string>
+    <string name="ui_app_lock_enabled" formatted="false">"Kunci aplikasi aktif"</string>
+    <string name="ui_app_lock_was_not_enabled" formatted="false">"Kunci tidak diaktifkan"</string>
+    <string name="ui_opening_editor" formatted="false">"Menyiapkan editor…"</string>
+    <string name="ui_could_not_open_scan" formatted="false">"Gagal membuka hasil pindai"</string>
+    <string name="ui_adding_pages" formatted="false">"Menambahkan halaman…"</string>
+    <string name="ui_saving" formatted="false">"Menyimpan…"</string>
+    <string name="ui_processing_page" formatted="false">"Memproses halaman "</string>
+    <string name="ui_of" formatted="false">" dari "</string>
+    <string name="ui_could_not_read_the_file_check_the_format_and" formatted="false">"Gagal membaca berkas. Periksa format dan sandi PDF."</string>
+    <string name="ui_could_not_save_check_available_storage" formatted="false">"Gagal menyimpan. Periksa ruang penyimpanan."</string>
+    <string name="ui_close" formatted="false">"Tutup"</string>
+    <string name="ui_tap_add_to_include_another_file" formatted="false">"Pilih Tambah untuk memasukkan berkas berikutnya."</string>
+    <string name="ui_merge_files" formatted="false">"Gabungkan berkas"</string>
+    <string name="ui_reorder_pages" formatted="false">"Urutkan halaman"</string>
+    <string name="ui_split_pdf" formatted="false">"Pisahkan PDF"</string>
+    <string name="ui_export_pdf" formatted="false">"Ekspor PDF"</string>
+    <string name="ui_add_another_page" formatted="false">"Tambahkan satu halaman lagi"</string>
+    <string name="ui_original_248" formatted="false">"   ·   Asal "</string>
+    <string name="ui_up" formatted="false">"Naik"</string>
+    <string name="ui_down" formatted="false">"Turun"</string>
+    <string name="ui_output" formatted="false">"Hasil"</string>
+    <string name="ui_single_pdf" formatted="false">"Satu PDF"</string>
+    <string name="ui_split_to_zip" formatted="false">"Pisah ke ZIP"</string>
+    <string name="ui_pages" formatted="false">"Halaman ("</string>
+    <string name="ui_all_or_1_3_5" formatted="false">"Semua atau 1-3, 5"</string>
+    <string name="ui_paper" formatted="false">"Kertas"</string>
+    <string name="ui_page_numbers" formatted="false">"Nomor halaman"</string>
+    <string name="ui_none" formatted="false">"Tanpa"</string>
+    <string name="ui_bottom" formatted="false">"Bawah"</string>
+    <string name="ui_optional_text" formatted="false">"Teks opsional"</string>
+    <string name="ui_compression" formatted="false">"Kompresi"</string>
+    <string name="ui_target_kb_per_pdf" formatted="false">"Target KB per PDF"</string>
+    <string name="ui_lock_pdf" formatted="false">"Kunci PDF"</string>
+    <string name="ui_optional_password" formatted="false">"Kata sandi opsional"</string>
+    <string name="ui_the_password_protects_the_exported_file_only" formatted="false">"Kata sandi hanya melindungi hasil ekspor."</string>
+    <string name="ui_the_original_pdf_text_will_no_longer_be_sear" formatted="false">"Teks asli PDF tidak bisa dicari setelah ekspor."</string>
+    <string name="ui_prepare_file" formatted="false">"Siapkan file"</string>
+    <string name="ui_check_page_numbers_example_1_3_5" formatted="false">"Periksa nomor halaman, misalnya 1-3, 5."</string>
+    <string name="ui_invalid_size_in_kb" formatted="false">"Ukuran KB tidak valid."</string>
+    <string name="ui_use_6_64_latin_letters_digits_or_common_symb" formatted="false">"Gunakan 6–64 karakter Latin, angka atau simbol biasa."</string>
+    <string name="ui_preparing_document" formatted="false">"Menyiapkan dokumen…"</string>
+    <string name="ui_page_03d_pdf" formatted="false">"halaman-%03d.pdf"</string>
+    <string name="ui_zip_ready" formatted="false">"ZIP siap"</string>
+    <string name="ui_pdf_ready" formatted="false">"PDF siap"</string>
+    <string name="ui_pages_279" formatted="false">" halaman   ·   "</string>
+    <string name="ui_target_size_exceeded" formatted="false">"\nTarget ukuran terlampaui."</string>
+    <string name="ui_could_not_prepare_pdf_check_the_document_siz" formatted="false">"Gagal menyiapkan PDF. Periksa ukuran dokumen."</string>
+    <string name="ui_prepare_document_again" formatted="false">"Siapkan ulang dokumen"</string>
+    <string name="ui_could_not_save_document" formatted="false">"Gagal menyimpan dokumen"</string>
+    <string name="ui_signature" formatted="false">"Tanda tangan"</string>
+    <string name="ui_stamp" formatted="false">"Stempel"</string>
+    <string name="ui_photograph_stamp" formatted="false">"Foto stempel"</string>
+    <string name="ui_create_signature" formatted="false">"Buat tanda tangan"</string>
+    <string name="ui_import_image" formatted="false">"Impor gambar"</string>
+    <string name="ui_import_photo" formatted="false">"Impor foto"</string>
+    <string name="ui_sign_directly" formatted="false">"Paraf langsung"</string>
+    <string name="ui_collection" formatted="false">"Koleksi"</string>
+    <string name="ui_delete" formatted="false">"Hapus "</string>
+    <string name="ui_delete_stamp" formatted="false">"Hapus stempel?"</string>
+    <string name="ui_delete_signature" formatted="false">"Hapus tanda tangan?"</string>
+    <string name="ui_could_not_delete" formatted="false">"Gagal menghapus"</string>
+    <string name="ui_next" formatted="false">"Lanjut"</string>
+    <string name="ui_create_a_signature_first" formatted="false">"Buat tanda tangan dulu"</string>
+    <string name="ui_sign" formatted="false">"Paraf"</string>
+    <string name="ui_png_saved" formatted="false">"PNG tersimpan"</string>
+    <string name="ui_could_not_save_png" formatted="false">"Gagal menyimpan PNG"</string>
+    <string name="ui_opening_image" formatted="false">"Membuka gambar…"</string>
+    <string name="ui_image_unavailable" formatted="false">"Gambar tidak tersedia"</string>
+    <string name="ui_crop_stamp" formatted="false">"Potong area stempel"</string>
+    <string name="ui_extracting_ink" formatted="false">"Memisahkan tinta…"</string>
+    <string name="ui_no_ink_detected_try_a_lighter_background" formatted="false">"Tinta tidak terlihat. Coba latar lebih terang."</string>
+    <string name="ui_increase_opacity_first" formatted="false">"Naikkan opasitas dulu"</string>
+    <string name="ui_enter_a_stamp_name" formatted="false">"Isi nama stempel"</string>
+    <string name="ui_name_already_in_use" formatted="false">"Nama sudah digunakan"</string>
+    <string name="ui_could_not_save_stamp" formatted="false">"Gagal menyimpan stempel"</string>
+    <string name="ui_stamp_saved" formatted="false">"Stempel tersimpan"</string>
+    <string name="ui_storage_unavailable" formatted="false">"Penyimpanan tidak tersedia"</string>
+    <string name="ui_black" formatted="false">"Hitam"</string>
+    <string name="ui_blue" formatted="false">"Biru"</string>
+    <string name="ui_red" formatted="false">"Merah"</string>
+    <string name="ui_size" formatted="false">"Ukuran"</string>
+    <string name="ui_rotation" formatted="false">"Rotasi"</string>
+    <string name="ui_opacity" formatted="false">"Opasitas"</string>
+    <string name="ui_intensity_329" formatted="false">"Intensitas"</string>
+    <string name="ui_save_to_local_collection" formatted="false">"Simpan di koleksi perangkat"</string>
+    <string name="ui_stamp_name" formatted="false">"Nama stempel"</string>
+    <string name="ui_save_to_collection" formatted="false">"Simpan koleksi"</string>
+    <string name="ui_export_png" formatted="false">"Ekspor PNG"</string>
+    <string name="ui_guides" formatted="false">"Garis bantu"</string>
+    <string name="ui_flash" formatted="false">"Lampu"</string>
+    <string name="ui_take_photo" formatted="false">"Ambil foto"</string>
+    <string name="ui_gallery" formatted="false">"Galeri"</string>
+    <string name="ui_camera_quality_340" formatted="false">"Kualitas kamera, "</string>
+    <string name="ui_up_to_341" formatted="false">", hingga "</string>
+    <string name="ui_pixels" formatted="false">" piksel"</string>
+    <string name="ui_done" formatted="false">"Selesai"</string>
+    <string name="ui_auto" formatted="false">"Otomatis"</string>
+    <string name="ui_done_346" formatted="false">"Selesai ("</string>
+    <string name="ui_back_347" formatted="false">"Belakang · "</string>
+    <string name="ui_front_348" formatted="false">"Depan · "</string>
+    <string name="ui_gallery_unavailable" formatted="false">"Galeri tidak tersedia"</string>
+    <string name="ui_opening_photo" formatted="false">"Membuka foto…"</string>
+    <string name="ui_taking_photo" formatted="false">"Memotret…"</string>
+    <string name="ui_could_not_take_photo_try_again" formatted="false">"Gagal memotret. Coba lagi."</string>
+    <string name="ui_check_focus" formatted="false">"Cek fokus"</string>
+    <string name="ui_the_photo_may_be_blurry_check_it_before_cont" formatted="false">"Foto mungkin buram. Periksa sebelum lanjut."</string>
+    <string name="ui_adjust_the_page_corners" formatted="false">"Sesuaikan sudut kertas"</string>
+    <string name="ui_back_357" formatted="false">"Belakang"</string>
+    <string name="ui_page_358" formatted="false">"+ Halaman"</string>
+    <string name="ui_could_not_open_photo" formatted="false">"Foto tidak bisa dibuka"</string>
+    <string name="ui_check_all_four_corners" formatted="false">"Periksa keempat sudut"</string>
+    <string name="ui_could_not_save_page" formatted="false">"Gagal menyimpan halaman"</string>
+    <string name="ui_point_at_the_next_page" formatted="false">"Arahkan ke halaman berikutnya"</string>
+    <string name="ui_documents_moved_to_trash" formatted="false">" dokumen dipindahkan ke Tempat Sampah"</string>
+    <string name="ui_trash_is_empty" formatted="false">"Tempat Sampah kosong"</string>
+    <string name="ui_restore" formatted="false">"Pulihkan"</string>
+    <string name="ui_delete_forever" formatted="false">"Hapus permanen"</string>
+    <string name="ui_delete_forever_370" formatted="false">"Hapus permanen?"</string>
+    <string name="ui_preview" formatted="false">"Pratinjau "</string>
+    <string name="ui_pages_372" formatted="false">" halaman"</string>
+    <string name="ui_pdf_preview_unavailable" formatted="false">"PDF · Pratinjau tidak tersedia"</string>
+    <string name="ui_could_not_restore_pdf" formatted="false">"Gagal memulihkan PDF"</string>
+    <string name="ui_document_restored" formatted="false">"Dokumen dipulihkan"</string>
+    <string name="ui_could_not_delete_pdf" formatted="false">"Gagal menghapus PDF"</string>
+    <string name="ui_document_deleted" formatted="false">"Dokumen dihapus"</string>
+    <string name="ui_confirm_your_identity" formatted="false">"Konfirmasi identitas"</string>
+    <string name="ui_continue" formatted="false">"Lanjutkan"</string>
+    <string name="ui_unlock_scndoc" formatted="false">"Buka SCNDOC"</string>
+    <string name="ui_what_s_new" formatted="false">"Yang baru"</string>
+    <string name="ui_a_scndoc_update_is_ready_to_download" formatted="false">"Pembaruan SCNDOC siap diunduh."</string>
+    <string name="ui_ready_to_download" formatted="false">"Siap diunduh"</string>
+    <string name="ui_later" formatted="false">"Nanti"</string>
+    <string name="ui_download" formatted="false">"Unduh"</string>
+    <string name="ui_cancel_download" formatted="false">"Batalkan unduhan"</string>
+    <string name="ui_verifying_apk" formatted="false">"Memeriksa APK…"</string>
+    <string name="ui_downloading" formatted="false">"Mengunduh"</string>
+    <string name="ui_apk_rejected" formatted="false">"APK ditolak"</string>
+    <string name="ui_download_failed" formatted="false">"Unduhan gagal"</string>
+    <string name="ui_apk_signature_mismatch" formatted="false">"Tanda tangan APK berbeda."</string>
+    <string name="ui_check_your_connection_and_try_again" formatted="false">"Periksa koneksi dan coba lagi."</string>
+    <string name="ui_retry" formatted="false">"Coba lagi"</string>
+    <string name="ui_could_not_open_android_installer" formatted="false">"Tidak dapat membuka pemasang Android"</string>
+    <string name="ui_ready_to_install" formatted="false">"Siap dipasang"</string>
+    <string name="ui_allow_scndoc_to_install_apps_in_android_sett" formatted="false">"Izinkan instalasi dari SCNDOC di Android."</string>
+    <string name="ui_open_settings" formatted="false">"Buka izin"</string>
+    <string name="ui_installation_permission_required" formatted="false">"Instalasi belum diizinkan"</string>
+    <string name="ui_version_history_unavailable" formatted="false">"Riwayat versi tidak tersedia"</string>
+    <string name="ui_already_checking_for_updates" formatted="false">"Pemeriksaan sedang berjalan"</string>
+    <string name="ui_checking_for_updates" formatted="false">"Memeriksa versi…"</string>
+    <string name="ui_no_stable_release_yet" formatted="false">"Belum ada rilis stabil"</string>
+    <string name="ui_what_s_new_421" formatted="false">"\n\nYang baru\n\n"</string>
+    <string name="ui_stable_version" formatted="false">"Versi stabil"</string>
+    <string name="ui_export_your_documents_before_switching_from_" formatted="false">"Ekspor dokumen sebelum beralih dari versi debug. Tanda tangan aplikasinya berbeda."</string>
+    <string name="ui_view_release" formatted="false">"Lihat rilis"</string>
+    <string name="ui_open_scndoc_releases_on_github" formatted="false">"Buka GitHub Releases SCNDOC"</string>
+    <string name="ui_version" formatted="false">"Versi "</string>
+    <string name="ui_is_up_to_date" formatted="false">" sudah terbaru"</string>
+    <string name="ui_apk_unavailable" formatted="false">"APK belum tersedia"</string>
+    <string name="ui_could_not_check_for_updates_try_again_later" formatted="false">"Tidak bisa memeriksa pembaruan. Coba lagi nanti."</string>
+    <string name="ui_biometrics_pin" formatted="false">"Biometrik / PIN"</string>
+    <string name="ui_app_language" formatted="false">"Bahasa aplikasi"</string>
+</resources>

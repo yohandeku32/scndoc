@@ -30,7 +30,7 @@ final class Trash {
     void moveScan(ScanRecord item){
         a.history.edit().putString(PREFIX+item.id,item.encode()).remove(item.id).apply();
         a.scans.remove(item);a.displayFiles();a.recentFiles();
-        a.toast("Dipindahkan ke Tempat Sampah");
+        a.toast(Lang.text(R.string.ui_moved_to_trash));
     }
     LinearLayout page;
     ListView list;
@@ -51,7 +51,7 @@ final class Trash {
         }
         edit.apply();
         a.scans.clear();a.displayFiles();a.recentFiles();
-        a.toast(count+" dokumen dipindahkan ke Tempat Sampah");
+        a.toast(count+Lang.text(R.string.ui_documents_moved_to_trash));
     }
 
     static final class Entry {
@@ -71,8 +71,8 @@ final class Trash {
         page=a.column();
         a.root.addView(page,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout header=a.line(page);
-        a.action(header,R.drawable.ic_prev,"Kembali",this::close);
-        TextView title=a.text("Tempat Sampah",23,a.ink);
+        a.action(header,R.drawable.ic_prev,Lang.text(R.string.ui_back_193),this::close);
+        TextView title=a.text(Lang.text(R.string.ui_trash),23,a.ink);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(title,-1,a.dp(60));
         list=new ListView(a);list.setDivider(null);list.setSelector(android.R.color.transparent);
@@ -86,7 +86,7 @@ final class Trash {
             }
         });
         page.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        TextView empty=a.text("Tempat Sampah kosong",16,a.secondary);
+        TextView empty=a.text(Lang.text(R.string.ui_trash_is_empty),16,a.secondary);
         empty.setGravity(Gravity.CENTER);
         page.addView(empty,new LinearLayout.LayoutParams(-1,0,1));
         list.setEmptyView(empty);
@@ -147,12 +147,12 @@ final class Trash {
             detail=a.text("",13,a.secondary);
             info.addView(name,-1,-2);info.addView(detail,-1,-2);
             LinearLayout actions=a.line(info);
-            recover=a.button("Pulihkan",false,()->restore(current));
+            recover=a.button(Lang.text(R.string.ui_restore),false,()->restore(current));
             recover.setTextColor(a.tint(a.teal));
             actions.addView(recover,new LinearLayout.LayoutParams(0,a.dp(48),1));
-            delete=a.action(actions,R.drawable.ic_delete,"Hapus permanen",()->{
+            delete=a.action(actions,R.drawable.ic_delete,Lang.text(R.string.ui_delete_forever),()->{
                 Entry picked=current;
-                new Panel(a,"Hapus permanen?",R.drawable.ic_delete,Panel.RED,true)
+                new Panel(a,Lang.text(R.string.ui_delete_forever_370),R.drawable.ic_delete,Panel.RED,true)
                     .askDelete(()->erase(picked));
             });
             delete.setColorFilter(a.tint(Panel.RED));
@@ -162,9 +162,9 @@ final class Trash {
             current=e;
             picture.setTag(null);picture.setImageDrawable(null);
             name.setText(e.scan!=null?a.scanTitle(e.scan):e.file.getName());
-            picture.setContentDescription("Pratinjau "+name.getText());
+            picture.setContentDescription(Lang.text(R.string.ui_preview)+name.getText());
             if(e.scan!=null){
-                detail.setText(e.scan.pages.size()+" halaman");
+                detail.setText(e.scan.pages.size()+Lang.text(R.string.ui_pages_372));
                 a.thumbnail(picture,e.file);
             }else{
                 detail.setText("PDF · "+e.file.getParentFile().getName());
@@ -174,7 +174,7 @@ final class Trash {
                     a.runOnUiThread(()->{
                         if(picture.getTag()!=e||page==null||a.isDestroyed())return;
                         if(b!=null)picture.setImageBitmap(b);
-                        else detail.setText("PDF · Pratinjau tidak tersedia");
+                        else detail.setText(Lang.text(R.string.ui_pdf_preview_unavailable));
                     });
                 });
             }
@@ -194,22 +194,22 @@ final class Trash {
     void restore(Entry e){
         if(!items.contains(e))return;
         if(e.scan==null){
-            if(!movePdf(e.file,true)){a.toast("Gagal memulihkan PDF");return;}
+            if(!movePdf(e.file,true)){a.toast(Lang.text(R.string.ui_could_not_restore_pdf));return;}
         }else{
             ScanRecord scan=e.scan;
-            for(File file:scan.pages)if(!file.isFile()){a.toast("Halaman tidak tersedia");return;}
+            for(File file:scan.pages)if(!file.isFile()){a.toast(Lang.text(R.string.ui_page_unavailable));return;}
             if(a.history.contains(scan.id))return;
             a.history.edit().remove(PREFIX+scan.id).putString(scan.id,scan.encode()).apply();
         }
-        removed(e);a.toast("Dokumen dipulihkan");
+        removed(e);a.toast(Lang.text(R.string.ui_document_restored));
     }
     void erase(Entry e){
         if(!items.contains(e))return;
         if(e.scan!=null){
             a.history.edit().remove(PREFIX+e.scan.id).apply();
             a.forgetPages(e.scan.pages);
-        }else if(!e.file.delete()){a.toast("Gagal menghapus PDF");return;}
-        removed(e);a.toast("Dokumen dihapus");
+        }else if(!e.file.delete()){a.toast(Lang.text(R.string.ui_could_not_delete_pdf));return;}
+        removed(e);a.toast(Lang.text(R.string.ui_document_deleted));
     }
     void removed(Entry e){
         items.remove(e);

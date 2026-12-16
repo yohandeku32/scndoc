@@ -18,7 +18,7 @@ final class Cards {
 
     void review(){
         if(files.isEmpty()||files.size()>2||a.busy)return;
-        Panel p=new Panel(a,"Kartu di A4",R.drawable.ic_card,a.teal,false);
+        Panel p=new Panel(a,Lang.text(R.string.ui_cards_on_a4),R.drawable.ic_card,a.teal,false);
         LinearLayout list=a.column();
         p.content.addView(list,-1,-2);
         Runnable refresh=()->{
@@ -41,25 +41,25 @@ final class Cards {
                 };
                 a.thumbnail(image,files.get(i));
 
-                image.setContentDescription(i==0?"Sisi depan":"Sisi belakang");
+                image.setContentDescription(i==0?Lang.text(R.string.ui_front):Lang.text(R.string.ui_back));
                 image.setPadding(a.dp(6),a.dp(6),a.dp(6),a.dp(6));
-                row.addView(a.button("Putar",false,()->{flip[side]=!flip[side];orient.run();}),-2,a.dp(50));
+                row.addView(a.button(Lang.text(R.string.ui_rotate),false,()->{flip[side]=!flip[side];orient.run();}),-2,a.dp(50));
             }
         };
         refresh.run();
-        if(files.size()==2)p.action("Tukar sisi",false,()->{
+        if(files.size()==2)p.action(Lang.text(R.string.ui_swap_sides),false,()->{
             java.util.Collections.swap(files,0,1);
             boolean temp=flip[0];flip[0]=flip[1];flip[1]=temp;
             refresh.run();
         });
-        else p.action("Tambah sisi",false,()->{p.close();a.scan(true);});
-        p.action("Susun A4",true,()->{p.close();compose();});
+        else p.action(Lang.text(R.string.ui_add_side),false,()->{p.close();a.scan(true);});
+        p.action(Lang.text(R.string.ui_arrange_on_a4),true,()->{p.close();compose();});
         p.show();
     }
 
     private void compose(){
         a.busy=true;
-        a.processing("Menyusun kartu…");
+        a.processing(Lang.text(R.string.ui_arranging_cards));
         a.worker.execute(()->{
             ArrayList<File> output=new ArrayList<>();
             try{
@@ -90,7 +90,7 @@ final class Cards {
                 });
             }catch(Exception e){
                 for(File file:output)file.delete();
-                a.runOnUiThread(()->{a.finishWork();a.toast("Gagal menyusun kartu");});
+                a.runOnUiThread(()->{a.finishWork();a.toast(Lang.text(R.string.ui_could_not_arrange_cards));});
             }
         });
     }

@@ -60,10 +60,10 @@ public final class UnlockActivity extends FragmentActivity {
         TextView title=new TextView(this);title.setText(R.string.scndoc_name);title.setTextSize(32);
         title.setTextColor(0xffffffff);box.addView(title);
         status=new TextView(this);status.setGravity(Gravity.CENTER);
-        status.setText("Konfirmasi identitas");status.setPadding(42,32,42,42);box.addView(status);
-        Button retry=new Button(this);retry.setText("Lanjutkan");retry.setAllCaps(false);
+        status.setText(Lang.text(R.string.ui_confirm_your_identity));status.setPadding(42,32,42,42);box.addView(status);
+        Button retry=new Button(this);retry.setText(Lang.text(R.string.ui_continue));retry.setAllCaps(false);
         retry.setOnClickListener(v->authenticate());box.addView(retry);
-        Button exit=new Button(this);exit.setText("Batal");exit.setAllCaps(false);
+        Button exit=new Button(this);exit.setText(Lang.text(R.string.ui_cancel));exit.setAllCaps(false);
         exit.setOnClickListener(v->finish());box.addView(exit);
         setContentView(box);
         prompt=new BiometricPrompt(this,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
@@ -78,6 +78,6 @@ public final class UnlockActivity extends FragmentActivity {
     }
     void authenticate(){
         prompt.authenticate(new BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Buka SCNDOC").setAllowedAuthenticators(METHODS).build());
+            .setTitle(Lang.text(R.string.ui_unlock_scndoc)).setAllowedAuthenticators(METHODS).build());
     }
 }

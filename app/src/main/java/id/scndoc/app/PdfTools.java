@@ -21,7 +21,7 @@ final class PdfTools {
     static final int ORDER=7, EXPORT=8, SPLIT=9, MERGE=10;
     void afterPick(int tool){
         if(tool==ORDER)order();
-        else if(tool==MERGE&&a.pages.size()<2)a.toast("Pilih Tambah untuk memasukkan berkas berikutnya.");
+        else if(tool==MERGE&&a.pages.size()<2)a.toast(Lang.text(R.string.ui_tap_add_to_include_another_file));
         else options(tool==SPLIT?1:0);
     }
     void choose(int tool){
@@ -31,15 +31,15 @@ final class PdfTools {
     }
     void menu(){
         Panel p=new Panel(a,"PDF Toolbox",R.drawable.ic_toolbox,0xff5437a5,false);
-        p.row("Gabungkan berkas",R.drawable.ic_add,a.teal,()->choose(MERGE));
-        p.row("Urutkan halaman",R.drawable.ic_grid,a.teal,()->choose(ORDER));
-        p.row("Pisahkan PDF",R.drawable.ic_convert,Panel.GREEN,()->choose(SPLIT));
-        p.row("Ekspor PDF",R.drawable.ic_doc,Panel.GREEN,()->choose(EXPORT));
+        p.row(Lang.text(R.string.ui_merge_files),R.drawable.ic_add,a.teal,()->choose(MERGE));
+        p.row(Lang.text(R.string.ui_reorder_pages),R.drawable.ic_grid,a.teal,()->choose(ORDER));
+        p.row(Lang.text(R.string.ui_split_pdf),R.drawable.ic_convert,Panel.GREEN,()->choose(SPLIT));
+        p.row(Lang.text(R.string.ui_export_pdf),R.drawable.ic_doc,Panel.GREEN,()->choose(EXPORT));
         p.show();
     }
     void order(){
-        if(a.pages.size()<2){a.toast("Tambahkan satu halaman lagi");return;}
-        Panel p=new Panel(a,"Urutkan halaman",R.drawable.ic_grid,a.teal,false);
+        if(a.pages.size()<2){a.toast(Lang.text(R.string.ui_add_another_page));return;}
+        Panel p=new Panel(a,Lang.text(R.string.ui_reorder_pages),R.drawable.ic_grid,a.teal,false);
         ArrayList<File> draft=new ArrayList<>(a.pages);
         LinearLayout list=a.column();p.content.addView(list,-1,-2);
         class Sorter {
@@ -57,10 +57,10 @@ final class PdfTools {
                     ImageView preview=a.icon(R.drawable.ic_doc,a.teal);
                     preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     row.addView(preview,a.dp(44),a.dp(54));a.thumbnail(preview,page);
-                    TextView label=a.text("   "+(pos+1)+"   ·   Asal "+(a.pages.indexOf(page)+1),14,a.ink);
+                    TextView label=a.text("   "+(pos+1)+Lang.text(R.string.ui_original_248)+(a.pages.indexOf(page)+1),14,a.ink);
                     row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-                    a.action(row,R.drawable.ic_prev,"Naik",()->move(pos,pos-1)).setRotation(90);
-                    a.action(row,R.drawable.ic_next,"Turun",()->move(pos,pos+1)).setRotation(90);
+                    a.action(row,R.drawable.ic_prev,Lang.text(R.string.ui_up),()->move(pos,pos-1)).setRotation(90);
+                    a.action(row,R.drawable.ic_next,Lang.text(R.string.ui_down),()->move(pos,pos+1)).setRotation(90);
                     row.setOnLongClickListener(v->v.startDragAndDrop(ClipData.newPlainText("page",""),new View.DragShadowBuilder(v),page,0));
                     row.setOnDragListener((v,event)->{
                         if(!(event.getLocalState() instanceof File)||!draft.contains(event.getLocalState()))return false;
@@ -76,7 +76,7 @@ final class PdfTools {
             }
         }
         new Sorter().draw();
-        p.action("Terapkan",true,()->{
+        p.action(Lang.text(R.string.ui_apply),true,()->{
             p.close();
             if(draft.equals(a.pages))return;
             File selected=a.current();a.checkpoint();a.pages.clear();a.pages.addAll(draft);
@@ -85,35 +85,35 @@ final class PdfTools {
         p.show();
     }
     void options(int initial){
-        Panel p=new Panel(a,"Ekspor PDF",R.drawable.ic_convert,Panel.GREEN,false);
-        Panel.Choice mode=p.choose("Hasil",new String[]{"Satu PDF","Pisah ke ZIP"},initial);
-        p.title("Halaman ("+a.pages.size()+")");
-        EditText range=p.input("Semua atau 1-3, 5",false);
-        Panel.Choice paper=p.choose("Kertas",new String[]{"Asli","A4","F4"},a.paper);
-        Panel.Choice numbers=p.choose("Nomor halaman",new String[]{"Tanpa","Bawah"},0);
+        Panel p=new Panel(a,Lang.text(R.string.ui_export_pdf),R.drawable.ic_convert,Panel.GREEN,false);
+        Panel.Choice mode=p.choose(Lang.text(R.string.ui_output),new String[]{Lang.text(R.string.ui_single_pdf),Lang.text(R.string.ui_split_to_zip)},initial);
+        p.title(Lang.text(R.string.ui_pages)+a.pages.size()+")");
+        EditText range=p.input(Lang.text(R.string.ui_all_or_1_3_5),false);
+        Panel.Choice paper=p.choose(Lang.text(R.string.ui_paper),new String[]{Lang.text(R.string.ui_original),"A4","F4"},a.paper);
+        Panel.Choice numbers=p.choose(Lang.text(R.string.ui_page_numbers),new String[]{Lang.text(R.string.ui_none),Lang.text(R.string.ui_bottom)},0);
         p.title("Watermark");
-        EditText mark=p.input("Teks opsional",false);
+        EditText mark=p.input(Lang.text(R.string.ui_optional_text),false);
         mark.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(60)});
-        p.title("Kompresi");
-        EditText kb=p.input("Target KB per PDF",false);
+        p.title(Lang.text(R.string.ui_compression));
+        EditText kb=p.input(Lang.text(R.string.ui_target_kb_per_pdf),false);
         kb.setInputType(InputType.TYPE_CLASS_NUMBER);
-        p.title("Kunci PDF");
-        EditText pass=p.input("Kata sandi opsional",false);
+        p.title(Lang.text(R.string.ui_lock_pdf));
+        EditText pass=p.input(Lang.text(R.string.ui_optional_password),false);
         pass.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pass.setSaveEnabled(false);
-        p.note("Kata sandi hanya melindungi hasil ekspor.");
+        p.note(Lang.text(R.string.ui_the_password_protects_the_exported_file_only));
         TextView error=a.text("",14,Panel.RED);p.content.addView(error,-1,-2);
-        p.note("Teks asli PDF tidak bisa dicari setelah ekspor.");
-        p.action("Siapkan file",true,()->{
+        p.note(Lang.text(R.string.ui_the_original_pdf_text_will_no_longer_be_sear));
+        p.action(Lang.text(R.string.ui_prepare_file),true,()->{
             ArrayList<File> files=new ArrayList<>();
             try{for(int i:PageRange.parse(range.getText().toString(),a.pages.size()))files.add(a.pages.get(i));}
-            catch(IllegalArgumentException e){error.setText("Periksa nomor halaman, misalnya 1-3, 5.");return;}
+            catch(IllegalArgumentException e){error.setText(Lang.text(R.string.ui_check_page_numbers_example_1_3_5));return;}
             int limit;
             try{limit=kb.length()==0?0:Integer.parseInt(kb.getText().toString());}
-            catch(NumberFormatException e){error.setText("Ukuran KB tidak valid.");return;}
+            catch(NumberFormatException e){error.setText(Lang.text(R.string.ui_invalid_size_in_kb));return;}
             String password=pass.getText().toString();
             if(password.length()>0&&!password.matches("[ -~]{6,64}")){
-                error.setText("Gunakan 6–64 karakter Latin, angka atau simbol biasa.");return;
+                error.setText(Lang.text(R.string.ui_use_6_64_latin_letters_digits_or_common_symb));return;
             }
             String watermark=mark.getText().toString().trim();
             boolean split=mode.selected==1,numbered=numbers.selected==1;
@@ -139,7 +139,7 @@ final class PdfTools {
         }
     }
     private void prepare(ArrayList<File> files,int kb,String password,String mark,boolean split,boolean numbers,int paper){
-        a.busy=true;a.status.setVisibility(View.VISIBLE);a.status.setText("Menyiapkan dokumen…");
+        a.busy=true;a.status.setVisibility(View.VISIBLE);a.status.setText(Lang.text(R.string.ui_preparing_document));
         a.worker.execute(()->{
             File result=null,temp=null,locked=null;
             try{
@@ -162,7 +162,7 @@ final class PdfTools {
                         if(!password.isEmpty()){protect(temp,locked,password);src=locked;}
                         if(kb>0&&src.length()>kb*1024L)over=true;
                         if(split){
-                            zip.putNextEntry(new ZipEntry(String.format(Locale.ROOT,"halaman-%03d.pdf",i+1)));
+                            zip.putNextEntry(new ZipEntry(String.format(Locale.ROOT,Lang.text(R.string.ui_page_03d_pdf),i+1)));
                             copy(src,zip);zip.closeEntry();
                         }else try(OutputStream out=new FileOutputStream(result)){copy(src,out);}
                     }
@@ -173,11 +173,11 @@ final class PdfTools {
                     boolean back=a.returnRequested;
                     a.finishWork();a.label();
                     if(back||a.isDestroyed()){complete.delete();return;}
-                    Panel p=new Panel(a,split?"ZIP siap":"PDF siap",R.drawable.ic_doc,Panel.GREEN,true);
-                    p.note(files.size()+" halaman   ·   "+((complete.length()+1023)/1024)+" KB"+(exceeded?"\nTarget ukuran terlampaui.":""));
+                    Panel p=new Panel(a,split?Lang.text(R.string.ui_zip_ready):Lang.text(R.string.ui_pdf_ready),R.drawable.ic_doc,Panel.GREEN,true);
+                    p.note(files.size()+Lang.text(R.string.ui_pages_279)+((complete.length()+1023)/1024)+" KB"+(exceeded?Lang.text(R.string.ui_target_size_exceeded):""));
                     p.dialog.setOnDismissListener(d->{if(pending!=complete)complete.delete();});
-                    p.action("Batal",false,p::close);
-                    p.action("Simpan",true,()->{
+                    p.action(Lang.text(R.string.ui_cancel),false,p::close);
+                    p.action(Lang.text(R.string.ui_save),true,()->{
                         pending=complete;p.close();
                         a.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                             .setType(split?"application/zip":"application/pdf")
@@ -186,13 +186,13 @@ final class PdfTools {
                 });
             }catch(Exception e){
                 if(result!=null)result.delete();
-                a.runOnUiThread(()->{a.finishWork();a.label();a.toast("Gagal menyiapkan PDF. Periksa ukuran dokumen.");});
+                a.runOnUiThread(()->{a.finishWork();a.label();a.toast(Lang.text(R.string.ui_could_not_prepare_pdf_check_the_document_siz));});
             }finally{if(temp!=null)temp.delete();if(locked!=null)locked.delete();}
         });
     }
     void deliver(int result,Intent data){
         File file=pending;pending=null;
-        if(file==null){a.toast("Siapkan ulang dokumen");return;}
+        if(file==null){a.toast(Lang.text(R.string.ui_prepare_document_again));return;}
         if(result!=Activity.RESULT_OK||data==null){file.delete();return;}
         a.busy=true;
         a.worker.execute(()->{
@@ -200,7 +200,7 @@ final class PdfTools {
             try(OutputStream out=a.getContentResolver().openOutputStream(data.getData(),"wt")){
                 copy(file,out);out.flush();ok=true;
             }catch(Exception ignored){ok=false;}finally{file.delete();}
-            String message=ok?"Dokumen tersimpan":"Gagal menyimpan dokumen";
+            String message=ok?Lang.text(R.string.ui_saved_documents):Lang.text(R.string.ui_could_not_save_document);
             a.runOnUiThread(()->{a.finishWork();a.toast(message);});
         });
     }

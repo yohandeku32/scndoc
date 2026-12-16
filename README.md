@@ -51,6 +51,7 @@ Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and P
 
 | Version | Highlights |
 | --- | --- |
+| 1.5 | Choose Bahasa Indonesia or English in Settings. |
 | 1.4.2 | New SCNDOC app icon and uppercase name. |
 | 1.4.1 | Share a PDF or the current page as a JPG directly from the editor. |
 | 1.4 | Combined signature and stamp tools, named stamp collections and transparent PNG export. |

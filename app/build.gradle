@@ -20,8 +20,8 @@ android {
         applicationId 'id.scndoc.app'
         minSdk 28
         targetSdk 35
-        versionCode 34
-        versionName '1.4.2'
+        versionCode 35
+        versionName '1.5'
     }
 }
 dependencies {
@@ -38,3 +38,11 @@ dependencies {
     implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
     testImplementation 'junit:junit:4.13.2'
 }
+
+def generateHistory = tasks.register('generateEnglishHistory', Copy) {
+    from rootProject.file('CHANGELOG.md')
+    into layout.buildDirectory.dir('generated/history')
+    rename { 'history_en.md' }
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/history'))
+tasks.named('preBuild').configure { dependsOn(generateHistory) }

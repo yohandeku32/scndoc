@@ -1,0 +1,333 @@
+<resources>
+    <string name="ui_cards_on_a4" formatted="false">"Cards on A4"</string>
+    <string name="ui_front" formatted="false">"Front"</string>
+    <string name="ui_back" formatted="false">"Back"</string>
+    <string name="ui_rotate" formatted="false">"Rotate"</string>
+    <string name="ui_swap_sides" formatted="false">"Swap sides"</string>
+    <string name="ui_add_side" formatted="false">"Add side"</string>
+    <string name="ui_arrange_on_a4" formatted="false">"Arrange on A4"</string>
+    <string name="ui_arranging_cards" formatted="false">"Arranging cards…"</string>
+    <string name="ui_could_not_arrange_cards" formatted="false">"Could not arrange cards"</string>
+    <string name="ui_point_at_the_document" formatted="false">"Point at the document"</string>
+    <string name="ui_move_closer" formatted="false">"Move closer"</string>
+    <string name="ui_move_farther_away" formatted="false">"Move farther away"</string>
+    <string name="ui_add_more_light" formatted="false">"Add more light"</string>
+    <string name="ui_tap_to_focus" formatted="false">"Tap to focus"</string>
+    <string name="ui_hold_steady" formatted="false">"Hold steady"</string>
+    <string name="ui_ready" formatted="false">"Ready"</string>
+    <string name="ui_page" formatted="false">"Page "</string>
+    <string name="ui_camera_unavailable" formatted="false">"Camera unavailable"</string>
+    <string name="ui_scanner_unavailable" formatted="false">"Scanner unavailable"</string>
+    <string name="ui_take_a_photo_with_the_phone_camera" formatted="false">"Take a photo with the phone camera?"</string>
+    <string name="ui_open_camera" formatted="false">"Open camera"</string>
+    <string name="ui_opening_camera" formatted="false">"Opening camera…"</string>
+    <string name="ui_starting_scanner" formatted="false">"Starting scanner…"</string>
+    <string name="ui_preparing_page" formatted="false">"Preparing page…"</string>
+    <string name="ui_delete_document" formatted="false">"Delete document?"</string>
+    <string name="ui_delete_page" formatted="false">"Delete page "</string>
+    <string name="ui_settings" formatted="false">"Settings"</string>
+    <string name="ui_theme" formatted="false">"Theme"</string>
+    <string name="ui_system" formatted="false">"System"</string>
+    <string name="ui_light" formatted="false">"Light"</string>
+    <string name="ui_dark" formatted="false">"Dark"</string>
+    <string name="ui_haptic_feedback" formatted="false">"Haptic feedback"</string>
+    <string name="ui_off" formatted="false">"Off"</string>
+    <string name="ui_on" formatted="false">"On"</string>
+    <string name="ui_app_lock" formatted="false">"App lock"</string>
+    <string name="ui_camera_quality" formatted="false">"Camera quality"</string>
+    <string name="ui_up_to" formatted="false">"Up to "</string>
+    <string name="ui_import_resolution" formatted="false">"Import resolution"</string>
+    <string name="ui_default_effect" formatted="false">"Default effect"</string>
+    <string name="ui_intensity" formatted="false">"Intensity  ·  "</string>
+    <string name="ui_default_intensity" formatted="false">"Default intensity"</string>
+    <string name="ui_jpg_quality" formatted="false">"JPG quality"</string>
+    <string name="ui_pdf_paper_size" formatted="false">"PDF paper size"</string>
+    <string name="ui_original" formatted="false">"Original"</string>
+    <string name="ui_save_changes" formatted="false">"Save changes"</string>
+    <string name="ui_set_up_a_screen_lock_in_android_settings" formatted="false">"Set up a screen lock in Android settings."</string>
+    <string name="ui_settings_saved" formatted="false">"Settings saved"</string>
+    <string name="ui_reset" formatted="false">"Reset "</string>
+    <string name="ui_cancel" formatted="false">"Cancel"</string>
+    <string name="ui_effects" formatted="false">"Effects"</string>
+    <string name="ui_effect_intensity" formatted="false">"Effect intensity"</string>
+    <string name="ui_brightness" formatted="false">"Brightness"</string>
+    <string name="ui_contrast" formatted="false">"Contrast"</string>
+    <string name="ui_shadows" formatted="false">"Shadows"</string>
+    <string name="ui_creases" formatted="false">"Creases"</string>
+    <string name="ui_whiten" formatted="false">"Whiten"</string>
+    <string name="ui_sharpen" formatted="false">"Sharpen"</string>
+    <string name="ui_noise" formatted="false">"Noise"</string>
+    <string name="ui_keep_colors" formatted="false">"Keep colors"</string>
+    <string name="ui_press_and_hold_to_compare" formatted="false">"Press and hold to compare"</string>
+    <string name="ui_before_effects" formatted="false">"Before effects"</string>
+    <string name="ui_on_89" formatted="false">", on"</string>
+    <string name="ui_off_90" formatted="false">", off"</string>
+    <string name="ui_no_effects" formatted="false">"No effects"</string>
+    <string name="ui_apply" formatted="false">"Apply"</string>
+    <string name="ui_some_pages_are_unavailable" formatted="false">"Some pages are unavailable"</string>
+    <string name="ui_scan" formatted="false">"Scan "</string>
+    <string name="ui_scan_history" formatted="false">"Scan history"</string>
+    <string name="ui_clear_history" formatted="false">"Clear history"</string>
+    <string name="ui_clear_all_history" formatted="false">"Clear all history?"</string>
+    <string name="ui_view_all" formatted="false">"View all"</string>
+    <string name="ui_pages_last_viewed_page" formatted="false">" pages  ·  Last viewed page "</string>
+    <string name="ui_options_for" formatted="false">"Options for "</string>
+    <string name="ui_resume_editing" formatted="false">"Resume editing"</string>
+    <string name="ui_remove_from_history" formatted="false">"Remove from history"</string>
+    <string name="ui_delete_scan" formatted="false">"Delete scan?"</string>
+    <string name="ui_document_options" formatted="false">"Document options"</string>
+    <string name="ui_more" formatted="false">"More"</string>
+    <string name="ui_arrange_cards_on_a4" formatted="false">"Arrange cards on A4"</string>
+    <string name="ui_trash" formatted="false">"Trash"</string>
+    <string name="ui_delete_page_111" formatted="false">"Delete page"</string>
+    <string name="ui_check_for_updates" formatted="false">"Check for updates"</string>
+    <string name="ui_version_history" formatted="false">"Version history"</string>
+    <string name="ui_hello_where_to_start" formatted="false">"Hello! Where to\nstart?"</string>
+    <string name="ui_scan_115" formatted="false">"Scan"</string>
+    <string name="ui_import" formatted="false">"Import"</string>
+    <string name="ui_convert" formatted="false">"Convert"</string>
+    <string name="ui_folders" formatted="false">"Folders"</string>
+    <string name="ui_search_documents_or_folders" formatted="false">"Search documents or folders"</string>
+    <string name="ui_tools" formatted="false">"Tools"</string>
+    <string name="ui_scan_card" formatted="false">"Scan card"</string>
+    <string name="ui_eraser" formatted="false">"Eraser"</string>
+    <string name="ui_sign_stamp" formatted="false">"Sign &amp; Stamp"</string>
+    <string name="ui_copy_text_ocr" formatted="false">"Copy text (OCR)"</string>
+    <string name="ui_home" formatted="false">"Home"</string>
+    <string name="ui_saved_documents" formatted="false">"Saved documents"</string>
+    <string name="ui_no_documents_yet" formatted="false">"No documents yet"</string>
+    <string name="ui_no_documents_found" formatted="false">"No documents found"</string>
+    <string name="ui_search_results" formatted="false">"Search results"</string>
+    <string name="ui_saved_pdfs" formatted="false">"Saved PDFs"</string>
+    <string name="ui_recent_pdfs" formatted="false">"Recent PDFs"</string>
+    <string name="ui_add_page" formatted="false">"Add page"</string>
+    <string name="ui_back_to_home" formatted="false">"Back to home"</string>
+    <string name="ui_save_to_folder" formatted="false">"Save to folder"</string>
+    <string name="ui_share" formatted="false">"Share"</string>
+    <string name="ui_export" formatted="false">"Export"</string>
+    <string name="ui_page_preview" formatted="false">"Page preview"</string>
+    <string name="ui_undo" formatted="false">"Undo"</string>
+    <string name="ui_previous_page" formatted="false">"Previous page"</string>
+    <string name="ui_next_page" formatted="false">"Next page"</string>
+    <string name="ui_redo" formatted="false">"Redo"</string>
+    <string name="ui_crop" formatted="false">"Crop"</string>
+    <string name="ui_erase" formatted="false">"Erase"</string>
+    <string name="ui_text" formatted="false">"Text"</string>
+    <string name="ui_add" formatted="false">"Add"</string>
+    <string name="ui_grayscale" formatted="false">"Grayscale"</string>
+    <string name="ui_photocopy" formatted="false">"Photocopy"</string>
+    <string name="ui_clean" formatted="false">"Clean"</string>
+    <string name="ui_smart" formatted="false">"Smart"</string>
+    <string name="ui_brush_over_the_area_to_erase" formatted="false">"Brush over the area to erase"</string>
+    <string name="ui_drag_the_four_page_corners" formatted="false">"Drag the four page corners"</string>
+    <string name="ui_sign_directly_in_the_signature_area" formatted="false">"Sign directly in the signature area"</string>
+    <string name="ui_brush_size" formatted="false">"Brush size"</string>
+    <string name="ui_reset_166" formatted="false">"Reset"</string>
+    <string name="ui_check_the_corners" formatted="false">"Check the corners"</string>
+    <string name="ui_select_an_area_first" formatted="false">"Select an area first"</string>
+    <string name="ui_add_a_signature_first" formatted="false">"Add a signature first"</string>
+    <string name="ui_erasing" formatted="false">"Erasing…"</string>
+    <string name="ui_straightening_edges" formatted="false">"Straightening edges…"</string>
+    <string name="ui_could_not_apply_changes" formatted="false">"Could not apply changes"</string>
+    <string name="ui_reading_text" formatted="false">"Reading text…"</string>
+    <string name="ui_no_text_detected" formatted="false">"No text detected"</string>
+    <string name="ui_ocr_results" formatted="false">"OCR results"</string>
+    <string name="ui_scanned_text" formatted="false">"Scanned text"</string>
+    <string name="ui_copy_text" formatted="false">"Copy text"</string>
+    <string name="ui_text_copied" formatted="false">"Text copied"</string>
+    <string name="ui_could_not_open_folder" formatted="false">"Could not open folder"</string>
+    <string name="ui_create_a_folder_to_save_pdfs_on_this_device" formatted="false">"Create a folder to save PDFs on this device."</string>
+    <string name="ui_create_folder" formatted="false">"Create folder"</string>
+    <string name="ui_new_folder" formatted="false">"New folder"</string>
+    <string name="ui_folder_name" formatted="false">"Folder name"</string>
+    <string name="ui_create" formatted="false">"Create"</string>
+    <string name="ui_avoid_slashes_and_leading_periods" formatted="false">"Avoid slashes and leading periods."</string>
+    <string name="ui_could_not_create_folder" formatted="false">"Could not create folder."</string>
+    <string name="ui_this_folder_is_empty" formatted="false">"This folder is empty."</string>
+    <string name="ui_add_to_editor" formatted="false">"Add to editor"</string>
+    <string name="ui_delete_pdf" formatted="false">"Delete PDF"</string>
+    <string name="ui_delete_pdf_190" formatted="false">"Delete PDF?"</string>
+    <string name="ui_moved_to_trash" formatted="false">"Moved to Trash"</string>
+    <string name="ui_could_not_move_pdf" formatted="false">"Could not move PDF"</string>
+    <string name="ui_back_193" formatted="false">"Back"</string>
+    <string name="ui_save_here" formatted="false">"Save here"</string>
+    <string name="ui_pdf_all_pages" formatted="false">"PDF · All pages ("</string>
+    <string name="ui_jpg_page" formatted="false">"JPG · Page "</string>
+    <string name="ui_preparing" formatted="false">"Preparing "</string>
+    <string name="ui_no_sharing_apps_available" formatted="false">"No sharing apps available"</string>
+    <string name="ui_could_not_prepare_document" formatted="false">"Could not prepare document"</string>
+    <string name="ui_paper_size" formatted="false">"Paper size"</string>
+    <string name="ui_all_pages" formatted="false">"All pages ("</string>
+    <string name="ui_only_page" formatted="false">"Only page "</string>
+    <string name="ui_file_size" formatted="false">"File size"</string>
+    <string name="ui_target_kb_optional" formatted="false">"Target KB (optional)"</string>
+    <string name="ui_leave_blank_to_keep_the_original_quality_the" formatted="false">"Leave blank to keep the original quality. The target size is approximate."</string>
+    <string name="ui_save" formatted="false">"Save"</string>
+    <string name="ui_enter_a_valid_size_in_kb" formatted="false">"Enter a valid size in KB."</string>
+    <string name="ui_add_a_page_first" formatted="false">"Add a page first"</string>
+    <string name="ui_page_unavailable" formatted="false">"Page unavailable"</string>
+    <string name="ui_saved" formatted="false">"Saved · "</string>
+    <string name="ui_over_target" formatted="false">" (over target)"</string>
+    <string name="ui_allow_camera_access_to_photograph_stamps" formatted="false">"Allow camera access to photograph stamps"</string>
+    <string name="ui_app_lock_enabled" formatted="false">"App lock enabled"</string>
+    <string name="ui_app_lock_was_not_enabled" formatted="false">"App lock was not enabled"</string>
+    <string name="ui_opening_editor" formatted="false">"Opening editor…"</string>
+    <string name="ui_could_not_open_scan" formatted="false">"Could not open scan"</string>
+    <string name="ui_adding_pages" formatted="false">"Adding pages…"</string>
+    <string name="ui_saving" formatted="false">"Saving…"</string>
+    <string name="ui_processing_page" formatted="false">"Processing page "</string>
+    <string name="ui_of" formatted="false">" of "</string>
+    <string name="ui_could_not_read_the_file_check_the_format_and" formatted="false">"Could not read the file. Check the format and PDF password."</string>
+    <string name="ui_could_not_save_check_available_storage" formatted="false">"Could not save. Check available storage."</string>
+    <string name="ui_close" formatted="false">"Close"</string>
+    <string name="ui_tap_add_to_include_another_file" formatted="false">"Tap Add to include another file."</string>
+    <string name="ui_merge_files" formatted="false">"Merge files"</string>
+    <string name="ui_reorder_pages" formatted="false">"Reorder pages"</string>
+    <string name="ui_split_pdf" formatted="false">"Split PDF"</string>
+    <string name="ui_export_pdf" formatted="false">"Export PDF"</string>
+    <string name="ui_add_another_page" formatted="false">"Add another page"</string>
+    <string name="ui_original_248" formatted="false">"   ·   Original "</string>
+    <string name="ui_up" formatted="false">"Up"</string>
+    <string name="ui_down" formatted="false">"Down"</string>
+    <string name="ui_output" formatted="false">"Output"</string>
+    <string name="ui_single_pdf" formatted="false">"Single PDF"</string>
+    <string name="ui_split_to_zip" formatted="false">"Split to ZIP"</string>
+    <string name="ui_pages" formatted="false">"Pages ("</string>
+    <string name="ui_all_or_1_3_5" formatted="false">"All or 1-3, 5"</string>
+    <string name="ui_paper" formatted="false">"Paper"</string>
+    <string name="ui_page_numbers" formatted="false">"Page numbers"</string>
+    <string name="ui_none" formatted="false">"None"</string>
+    <string name="ui_bottom" formatted="false">"Bottom"</string>
+    <string name="ui_optional_text" formatted="false">"Optional text"</string>
+    <string name="ui_compression" formatted="false">"Compression"</string>
+    <string name="ui_target_kb_per_pdf" formatted="false">"Target KB per PDF"</string>
+    <string name="ui_lock_pdf" formatted="false">"Lock PDF"</string>
+    <string name="ui_optional_password" formatted="false">"Optional password"</string>
+    <string name="ui_the_password_protects_the_exported_file_only" formatted="false">"The password protects the exported file only."</string>
+    <string name="ui_the_original_pdf_text_will_no_longer_be_sear" formatted="false">"The original PDF text will no longer be searchable after export."</string>
+    <string name="ui_prepare_file" formatted="false">"Prepare file"</string>
+    <string name="ui_check_page_numbers_example_1_3_5" formatted="false">"Check page numbers. Example: 1-3, 5."</string>
+    <string name="ui_invalid_size_in_kb" formatted="false">"Invalid size in KB."</string>
+    <string name="ui_use_6_64_latin_letters_digits_or_common_symb" formatted="false">"Use 6–64 Latin letters, digits, or common symbols."</string>
+    <string name="ui_preparing_document" formatted="false">"Preparing document…"</string>
+    <string name="ui_page_03d_pdf" formatted="false">"page-%03d.pdf"</string>
+    <string name="ui_zip_ready" formatted="false">"ZIP ready"</string>
+    <string name="ui_pdf_ready" formatted="false">"PDF ready"</string>
+    <string name="ui_pages_279" formatted="false">" pages   ·   "</string>
+    <string name="ui_target_size_exceeded" formatted="false">"\nTarget size exceeded."</string>
+    <string name="ui_could_not_prepare_pdf_check_the_document_siz" formatted="false">"Could not prepare PDF. Check the document size."</string>
+    <string name="ui_prepare_document_again" formatted="false">"Prepare document again"</string>
+    <string name="ui_could_not_save_document" formatted="false">"Could not save document"</string>
+    <string name="ui_signature" formatted="false">"Signature"</string>
+    <string name="ui_stamp" formatted="false">"Stamp"</string>
+    <string name="ui_photograph_stamp" formatted="false">"Photograph stamp"</string>
+    <string name="ui_create_signature" formatted="false">"Create signature"</string>
+    <string name="ui_import_image" formatted="false">"Import image"</string>
+    <string name="ui_import_photo" formatted="false">"Import photo"</string>
+    <string name="ui_sign_directly" formatted="false">"Sign directly"</string>
+    <string name="ui_collection" formatted="false">"Collection"</string>
+    <string name="ui_delete" formatted="false">"Delete "</string>
+    <string name="ui_delete_stamp" formatted="false">"Delete stamp?"</string>
+    <string name="ui_delete_signature" formatted="false">"Delete signature?"</string>
+    <string name="ui_could_not_delete" formatted="false">"Could not delete"</string>
+    <string name="ui_next" formatted="false">"Next"</string>
+    <string name="ui_create_a_signature_first" formatted="false">"Create a signature first"</string>
+    <string name="ui_sign" formatted="false">"Sign"</string>
+    <string name="ui_png_saved" formatted="false">"PNG saved"</string>
+    <string name="ui_could_not_save_png" formatted="false">"Could not save PNG"</string>
+    <string name="ui_opening_image" formatted="false">"Opening image…"</string>
+    <string name="ui_image_unavailable" formatted="false">"Image unavailable"</string>
+    <string name="ui_crop_stamp" formatted="false">"Crop stamp"</string>
+    <string name="ui_extracting_ink" formatted="false">"Extracting ink…"</string>
+    <string name="ui_no_ink_detected_try_a_lighter_background" formatted="false">"No ink detected. Try a lighter background."</string>
+    <string name="ui_increase_opacity_first" formatted="false">"Increase opacity first"</string>
+    <string name="ui_enter_a_stamp_name" formatted="false">"Enter a stamp name"</string>
+    <string name="ui_name_already_in_use" formatted="false">"Name already in use"</string>
+    <string name="ui_could_not_save_stamp" formatted="false">"Could not save stamp"</string>
+    <string name="ui_stamp_saved" formatted="false">"Stamp saved"</string>
+    <string name="ui_storage_unavailable" formatted="false">"Storage unavailable"</string>
+    <string name="ui_black" formatted="false">"Black"</string>
+    <string name="ui_blue" formatted="false">"Blue"</string>
+    <string name="ui_red" formatted="false">"Red"</string>
+    <string name="ui_size" formatted="false">"Size"</string>
+    <string name="ui_rotation" formatted="false">"Rotation"</string>
+    <string name="ui_opacity" formatted="false">"Opacity"</string>
+    <string name="ui_intensity_329" formatted="false">"Intensity"</string>
+    <string name="ui_save_to_local_collection" formatted="false">"Save to local collection"</string>
+    <string name="ui_stamp_name" formatted="false">"Stamp name"</string>
+    <string name="ui_save_to_collection" formatted="false">"Save to collection"</string>
+    <string name="ui_export_png" formatted="false">"Export PNG"</string>
+    <string name="ui_guides" formatted="false">"Guides"</string>
+    <string name="ui_flash" formatted="false">"Flash"</string>
+    <string name="ui_take_photo" formatted="false">"Take photo"</string>
+    <string name="ui_gallery" formatted="false">"Gallery"</string>
+    <string name="ui_camera_quality_340" formatted="false">"Camera quality, "</string>
+    <string name="ui_up_to_341" formatted="false">", up to "</string>
+    <string name="ui_pixels" formatted="false">" pixels"</string>
+    <string name="ui_done" formatted="false">"Done"</string>
+    <string name="ui_auto" formatted="false">"Auto"</string>
+    <string name="ui_done_346" formatted="false">"Done ("</string>
+    <string name="ui_back_347" formatted="false">"Back · "</string>
+    <string name="ui_front_348" formatted="false">"Front · "</string>
+    <string name="ui_gallery_unavailable" formatted="false">"Gallery unavailable"</string>
+    <string name="ui_opening_photo" formatted="false">"Opening photo…"</string>
+    <string name="ui_taking_photo" formatted="false">"Taking photo…"</string>
+    <string name="ui_could_not_take_photo_try_again" formatted="false">"Could not take photo. Try again."</string>
+    <string name="ui_check_focus" formatted="false">"Check focus"</string>
+    <string name="ui_the_photo_may_be_blurry_check_it_before_cont" formatted="false">"The photo may be blurry. Check it before continuing."</string>
+    <string name="ui_adjust_the_page_corners" formatted="false">"Adjust the page corners"</string>
+    <string name="ui_back_357" formatted="false">"Back"</string>
+    <string name="ui_page_358" formatted="false">"+ Page"</string>
+    <string name="ui_could_not_open_photo" formatted="false">"Could not open photo"</string>
+    <string name="ui_check_all_four_corners" formatted="false">"Check all four corners"</string>
+    <string name="ui_could_not_save_page" formatted="false">"Could not save page"</string>
+    <string name="ui_point_at_the_next_page" formatted="false">"Point at the next page"</string>
+    <string name="ui_documents_moved_to_trash" formatted="false">" documents moved to Trash"</string>
+    <string name="ui_trash_is_empty" formatted="false">"Trash is empty"</string>
+    <string name="ui_restore" formatted="false">"Restore"</string>
+    <string name="ui_delete_forever" formatted="false">"Delete forever"</string>
+    <string name="ui_delete_forever_370" formatted="false">"Delete forever?"</string>
+    <string name="ui_preview" formatted="false">"Preview "</string>
+    <string name="ui_pages_372" formatted="false">" pages"</string>
+    <string name="ui_pdf_preview_unavailable" formatted="false">"PDF · Preview unavailable"</string>
+    <string name="ui_could_not_restore_pdf" formatted="false">"Could not restore PDF"</string>
+    <string name="ui_document_restored" formatted="false">"Document restored"</string>
+    <string name="ui_could_not_delete_pdf" formatted="false">"Could not delete PDF"</string>
+    <string name="ui_document_deleted" formatted="false">"Document deleted"</string>
+    <string name="ui_confirm_your_identity" formatted="false">"Confirm your identity"</string>
+    <string name="ui_continue" formatted="false">"Continue"</string>
+    <string name="ui_unlock_scndoc" formatted="false">"Unlock SCNDOC"</string>
+    <string name="ui_what_s_new" formatted="false">"What’s new"</string>
+    <string name="ui_a_scndoc_update_is_ready_to_download" formatted="false">"A SCNDOC update is ready to download."</string>
+    <string name="ui_ready_to_download" formatted="false">"Ready to download"</string>
+    <string name="ui_later" formatted="false">"Later"</string>
+    <string name="ui_download" formatted="false">"Download"</string>
+    <string name="ui_cancel_download" formatted="false">"Cancel download"</string>
+    <string name="ui_verifying_apk" formatted="false">"Verifying APK…"</string>
+    <string name="ui_downloading" formatted="false">"Downloading"</string>
+    <string name="ui_apk_rejected" formatted="false">"APK rejected"</string>
+    <string name="ui_download_failed" formatted="false">"Download failed"</string>
+    <string name="ui_apk_signature_mismatch" formatted="false">"APK signature mismatch."</string>
+    <string name="ui_check_your_connection_and_try_again" formatted="false">"Check your connection and try again."</string>
+    <string name="ui_retry" formatted="false">"Retry"</string>
+    <string name="ui_could_not_open_android_installer" formatted="false">"Could not open Android installer"</string>
+    <string name="ui_ready_to_install" formatted="false">"Ready to install"</string>
+    <string name="ui_allow_scndoc_to_install_apps_in_android_sett" formatted="false">"Allow SCNDOC to install apps in Android settings."</string>
+    <string name="ui_open_settings" formatted="false">"Open settings"</string>
+    <string name="ui_installation_permission_required" formatted="false">"Installation permission required"</string>
+    <string name="ui_version_history_unavailable" formatted="false">"Version history unavailable"</string>
+    <string name="ui_already_checking_for_updates" formatted="false">"Already checking for updates"</string>
+    <string name="ui_checking_for_updates" formatted="false">"Checking for updates…"</string>
+    <string name="ui_no_stable_release_yet" formatted="false">"No stable release yet"</string>
+    <string name="ui_what_s_new_421" formatted="false">"\n\nWhat’s new\n\n"</string>
+    <string name="ui_stable_version" formatted="false">"Stable version"</string>
+    <string name="ui_export_your_documents_before_switching_from_" formatted="false">"Export your documents before switching from a debug build. The app signatures differ."</string>
+    <string name="ui_view_release" formatted="false">"View release"</string>
+    <string name="ui_open_scndoc_releases_on_github" formatted="false">"Open SCNDOC releases on GitHub"</string>
+    <string name="ui_version" formatted="false">"Version "</string>
+    <string name="ui_is_up_to_date" formatted="false">" is up to date"</string>
+    <string name="ui_apk_unavailable" formatted="false">"APK unavailable"</string>
+    <string name="ui_could_not_check_for_updates_try_again_later" formatted="false">"Could not check for updates. Try again later."</string>
+    <string name="ui_biometrics_pin" formatted="false">"Biometrics / PIN"</string>
+    <string name="ui_app_language" formatted="false">"App language"</string>
+</resources>

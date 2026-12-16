@@ -52,7 +52,7 @@ final class Updates {
         host.runOnUiThread(()->{pending=task;present();});
     }
     private String mb(long bytes){
-        return String.format(java.util.Locale.forLanguageTag("id-ID"),"%.1f MB",bytes/1000000d);
+        return String.format(Lang.locale(),"%.1f MB",bytes/1000000d);
     }
     private final class UpdateCard {
         final Dialog dialog=new Dialog(host);
@@ -99,11 +99,11 @@ final class Updates {
             badge.setPadding(dp(11),dp(5),dp(11),dp(5));
             badge.setBackground(host.shape(host.soft,18));label.addView(badge,-2,-2);
             gap(top,18);
-            TextView title=host.text("Yang baru",24,host.ink);
+            TextView title=host.text(Lang.text(R.string.ui_what_s_new),24,host.ink);
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             title.setLetterSpacing(-.035f);top.addView(title,-1,-2);
             gap(top,4);
-            if(notes.isEmpty())notes="Pembaruan SCNDOC siap diunduh.";
+            if(notes.isEmpty())notes=Lang.text(R.string.ui_a_scndoc_update_is_ready_to_download);
             for(String line:notes.split("\\r?\\n")){
                 String note=line.trim().replaceFirst("^[•*-]\\s+","").trim();
                 if(note.isEmpty())continue;
@@ -139,8 +139,8 @@ final class Updates {
             bar.setPadding(0,0,0,0);
             bottom.addView(bar,-1,dp(8));gap(bottom,8);bottom.addView(bytes,-1,-2);
             gap(bottom,14);bottom.addView(actions,-1,-2);
-            update(0,0);state.setText("Siap diunduh");
-            controls("Nanti","Unduh",this::begin);
+            update(0,0);state.setText(Lang.text(R.string.ui_ready_to_download));
+            controls(Lang.text(R.string.ui_later),Lang.text(R.string.ui_download),this::begin);
             dialog.setContentView(body);
             Window window=dialog.getWindow();
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
@@ -156,19 +156,19 @@ final class Updates {
         void begin(){
             dialog.setCanceledOnTouchOutside(false);
             update(0,0);
-            controls("Batalkan unduhan",null,null);
+            controls(Lang.text(R.string.ui_cancel_download),null,null);
             start.run();
         }
         void update(int n,long count){
-            state.setText(n==100?"Memeriksa APK…":"Mengunduh");
+            state.setText(n==100?Lang.text(R.string.ui_verifying_apk):Lang.text(R.string.ui_downloading));
             percent.setText(n+"%");
             bar.setProgress(n,true);
-            bytes.setText(mb(count)+" dari "+mb(size));
+            bytes.setText(mb(count)+Lang.text(R.string.ui_of)+mb(size));
         }
         void failed(boolean signature){
-            state.setText(signature?"APK ditolak":"Unduhan gagal");
-            bytes.setText(signature?"Tanda tangan APK berbeda.":"Periksa koneksi dan coba lagi.");
-            controls("Tutup",signature?null:"Coba lagi",this::begin);
+            state.setText(signature?Lang.text(R.string.ui_apk_rejected):Lang.text(R.string.ui_download_failed));
+            bytes.setText(signature?Lang.text(R.string.ui_apk_signature_mismatch):Lang.text(R.string.ui_check_your_connection_and_try_again));
+            controls(Lang.text(R.string.ui_close),signature?null:Lang.text(R.string.ui_retry),this::begin);
         }
     }
     private UpdateCard current;
@@ -181,18 +181,18 @@ final class Updates {
             installing=true;
             host.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-        }catch(Exception e){installing=false;host.toast("Tidak dapat membuka pemasang Android");}
+        }catch(Exception e){installing=false;host.toast(Lang.text(R.string.ui_could_not_open_android_installer));}
     }
     private void complete(File target,UpdateCard card){
         ready=target;
-        card.state.setText("Siap dipasang");
+        card.state.setText(Lang.text(R.string.ui_ready_to_install));
         if(host.getPackageManager().canRequestPackageInstalls()){
             card.dialog.dismiss();
             whenReady(this::install);
             return;
         }
-        card.bytes.setText("Izinkan instalasi dari SCNDOC di Android.");
-        card.controls("Nanti","Buka izin",()->{
+        card.bytes.setText(Lang.text(R.string.ui_allow_scndoc_to_install_apps_in_android_sett));
+        card.controls(Lang.text(R.string.ui_later),Lang.text(R.string.ui_open_settings),()->{
             card.dialog.dismiss();
             try{
                 host.startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -202,7 +202,7 @@ final class Updates {
     }
     void permissionResult(){
         if(ready!=null&&ready.exists()&&host.getPackageManager().canRequestPackageInstalls())install();
-        else host.toast("Instalasi belum diizinkan");
+        else host.toast(Lang.text(R.string.ui_installation_permission_required));
     }
 
     private boolean visible(){
@@ -216,8 +216,19 @@ final class Updates {
         return c;
     }
     void history(){
-        Panel panel=new Panel(host,"Riwayat versi",R.drawable.ic_history,host.teal,false);
+        Panel panel=new Panel(host,Lang.text(R.string.ui_version_history),R.drawable.ic_history,host.teal,false);
         try{
+            if(Lang.english()){
+                try(BufferedReader reader=new BufferedReader(new InputStreamReader(host.getAssets().open("history_en.md"),"UTF-8"))){
+                    String line;
+                    while((line=reader.readLine())!=null){
+                        if(line.startsWith("## "))panel.title("SCNDOC "+line.substring(3));
+                        else if(line.startsWith("- "))panel.note("• "+line.substring(2));
+                    }
+                }
+                panel.show();
+                return;
+            }
             String[] files=host.getAssets().list("changes");
             if(files==null)throw new IOException();
             java.util.Arrays.sort(files,(a,b)->{
@@ -236,23 +247,23 @@ final class Updates {
                 }
 
             }
-        }catch(IOException | NumberFormatException e){host.toast("Riwayat versi tidak tersedia");return;}
+        }catch(IOException | NumberFormatException e){host.toast(Lang.text(R.string.ui_version_history_unavailable));return;}
         panel.show();
 
     }
     void check(boolean manual){
         if(manual)manualRequested=true;
-        if(running){if(manual)host.toast("Pemeriksaan sedang berjalan");return;}
+        if(running){if(manual)host.toast(Lang.text(R.string.ui_already_checking_for_updates));return;}
         if(!manual&&SystemClock.elapsedRealtime()<next)return;
         running=true;next=SystemClock.elapsedRealtime()+60000;
-        if(manual)host.toast("Memeriksa versi…");
+        if(manual)host.toast(Lang.text(R.string.ui_checking_for_updates));
         io.execute(()->{
             try{
                 PackageInfo local=host.getPackageManager().getPackageInfo(host.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
                 HttpURLConnection c=connect("https://api.github.com/repos/"+REPO+"/releases/latest");
                 JSONObject release;
                 try{
-                    if(c.getResponseCode()==404){finish("Belum ada rilis stabil" );return;}
+                    if(c.getResponseCode()==404){finish(Lang.text(R.string.ui_no_stable_release_yet) );return;}
                     if(c.getResponseCode()!=200)throw new IOException();
                     try(BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
                         StringBuilder json=new StringBuilder();String line;
@@ -263,21 +274,21 @@ final class Updates {
                 String tag=release.getString("tag_name");
                 int code=UpdateVersion.code(tag);
                 String notes=release.isNull("body")?"":release.optString("body","").trim();
-                final String changes=notes.isEmpty()?"":"\n\nYang baru\n\n"+notes;
+                final String changes=notes.isEmpty()?"":Lang.text(R.string.ui_what_s_new_421)+notes;
                 if(code>=local.getLongVersionCode()&&(host.getApplicationInfo().flags&ApplicationInfo.FLAG_DEBUGGABLE)!=0){
                     whenReady(()->{
                         running=false;manualRequested=false;
-                        new Panel(host,"Versi stabil",R.drawable.ic_download,host.teal,true)
-                            .confirm("Ekspor dokumen sebelum beralih dari versi debug. Tanda tangan aplikasinya berbeda."+changes,"Lihat rilis",()->{
+                        new Panel(host,Lang.text(R.string.ui_stable_version),R.drawable.ic_download,host.teal,true)
+                            .confirm(Lang.text(R.string.ui_export_your_documents_before_switching_from_)+changes,Lang.text(R.string.ui_view_release),()->{
 
                                 try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/"+REPO+"/releases/latest")));}
-                                catch(Exception e){host.toast("Buka GitHub Releases SCNDOC");}
+                                catch(Exception e){host.toast(Lang.text(R.string.ui_open_scndoc_releases_on_github));}
                             });
                     });
                     return;
                 }
                 if(code<=local.getLongVersionCode()||release.optBoolean("prerelease")||release.optBoolean("draft")){
-                    finish("Versi "+local.versionName+" sudah terbaru");return;
+                    finish(Lang.text(R.string.ui_version)+local.versionName+Lang.text(R.string.ui_is_up_to_date));return;
                 }
                 JSONArray files=release.getJSONArray("assets");
                 String url=RELEASE+tag+"/scndoc.apk";
@@ -293,8 +304,8 @@ final class Updates {
                     });
                     return;
                 }
-                finish("APK belum tersedia");
-            }catch(Exception e){finish("Tidak bisa memeriksa pembaruan. Coba lagi nanti.");}
+                finish(Lang.text(R.string.ui_apk_unavailable));
+            }catch(Exception e){finish(Lang.text(R.string.ui_could_not_check_for_updates_try_again_later));}
         });
     }
     private void finish(String message){

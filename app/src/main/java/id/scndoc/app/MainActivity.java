@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
                 ImageView image=new ImageView(this);
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 image.setPadding(dp(4),dp(4),dp(4),dp(4));
-                image.setContentDescription("Halaman "+(i+1));
+                image.setContentDescription(Lang.text(R.string.ui_page)+(i+1));
                 image.setOnClickListener(v->navigate(target));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(60));
                 lp.setMargins(dp(3),dp(4),dp(3),dp(4));film.addView(image,lp);
@@ -231,18 +231,18 @@ public class MainActivity extends Activity {
             startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
                 .putExtra(MediaStore.EXTRA_OUTPUT,Capture.URI)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),request);
-        }catch(Exception e){toast("Kamera tidak tersedia");}
+        }catch(Exception e){toast(Lang.text(R.string.ui_camera_unavailable));}
     }
     void scannerUnavailable(){
-        new Panel(this,"Pemindai belum tersedia",R.drawable.ic_camera,teal,true)
-            .confirm("Gunakan kamera HP untuk mengambil foto?","Buka kamera",this::camera);
+        new Panel(this,Lang.text(R.string.ui_scanner_unavailable),R.drawable.ic_camera,teal,true)
+            .confirm(Lang.text(R.string.ui_take_a_photo_with_the_phone_camera),Lang.text(R.string.ui_open_camera),this::camera);
     }
     void scan(){scan(false);}
     void scan(boolean cards){
         Intent intent=new Intent(this,SmartCamera.class)
             .putExtra("previous",pref("resolution",2))
             .putExtra("limit",cards?Math.max(1,2-pages.size()):0);
-        processing("Menyiapkan kamera…");
+        processing(Lang.text(R.string.ui_opening_camera));
         try{startActivityForResult(intent,cards?SmartCamera.REQUEST+1:SmartCamera.REQUEST);}
         catch(Exception e){hideProcessing();legacyScan(cards);}
     }
@@ -252,11 +252,11 @@ public class MainActivity extends Activity {
         GmsDocumentScannerOptions options=builder
             .setGalleryImportAllowed(false).setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE).build();
-        busy=true;status.setVisibility(View.VISIBLE);status.setText("Menyiapkan pemindai…");
+        busy=true;status.setVisibility(View.VISIBLE);status.setText(Lang.text(R.string.ui_starting_scanner));
         GmsDocumentScanning.getClient(options).getStartScanIntent(this)
           .addOnSuccessListener(this,sender->{
               if(returnRequested){finishWork();return;}busy=false;label();
-              try{processing("Menyiapkan halaman…");startIntentSenderForResult(sender,cards?Cards.REQUEST:5,null,0,0,0);}
+              try{processing(Lang.text(R.string.ui_preparing_page));startIntentSenderForResult(sender,cards?Cards.REQUEST:5,null,0,0,0);}
               catch(Exception e){hideProcessing();scannerUnavailable();}
           }).addOnFailureListener(this,e->{if(returnRequested){finishWork();return;}busy=false;label();scannerUnavailable();});
     }
@@ -269,7 +269,7 @@ public class MainActivity extends Activity {
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,request<ERASE_FILE),request);
     }
     void remove(){
-        new Panel(this,pages.size()==1?"Hapus dokumen?":"Hapus halaman "+(index+1)+"?",R.drawable.ic_delete,Panel.RED,true)
+        new Panel(this,pages.size()==1?Lang.text(R.string.ui_delete_document):Lang.text(R.string.ui_delete_page)+(index+1)+"?",R.drawable.ic_delete,Panel.RED,true)
             .askDelete(()->{
                 if(pages.size()==1){
                     remember();
@@ -288,43 +288,45 @@ public class MainActivity extends Activity {
     int pref(String key,int fallback){return getPreferences(0).getInt(key,fallback);}
     int strength(File f){return pref(f.getName()+"strength",100);}
     void settings(){
-        Panel p=new Panel(this,"Pengaturan",R.drawable.ic_effects,teal,false);
+        Panel p=new Panel(this,Lang.text(R.string.ui_settings),R.drawable.ic_effects,teal,false);
+        boolean wasEnglish=Lang.english();
+        Panel.Choice language=p.choose(Lang.text(R.string.ui_app_language),new String[]{"Bahasa Indonesia","English"},wasEnglish?1:0);
         int oldTheme=pref("theme",0);
-        Panel.Choice theme=p.choose("Tema",new String[]{"Sistem","Terang","Gelap"},oldTheme);
-        Panel.Choice touch=p.choose("Getaran sentuh",new String[]{"Mati","Aktif"},haptics?1:0);
-        Panel.Choice lock=p.choose("Kunci aplikasi",new String[]{"Mati","Biometrik / PIN"},UnlockActivity.enabled(this)?1:0);
+        Panel.Choice theme=p.choose(Lang.text(R.string.ui_theme),new String[]{Lang.text(R.string.ui_system),Lang.text(R.string.ui_light),Lang.text(R.string.ui_dark)},oldTheme);
+        Panel.Choice touch=p.choose(Lang.text(R.string.ui_haptic_feedback),new String[]{Lang.text(R.string.ui_off),Lang.text(R.string.ui_on)},haptics?1:0);
+        Panel.Choice lock=p.choose(Lang.text(R.string.ui_app_lock),new String[]{Lang.text(R.string.ui_off),Lang.text(R.string.ui_biometrics_pin)},UnlockActivity.enabled(this)?1:0);
         SharedPreferences cameraPrefs=getSharedPreferences(ScanQuality.PREFS,MODE_PRIVATE);
         int qualityIndex=ScanQuality.index(cameraPrefs.getInt(ScanQuality.KEY,-1),pref("resolution",2));
-        Panel.Choice captureQuality=p.choose("Kualitas kamera",ScanQuality.LABELS,qualityIndex);
+        Panel.Choice captureQuality=p.choose(Lang.text(R.string.ui_camera_quality),ScanQuality.LABELS,qualityIndex);
         TextView pixels=text("",13,secondary);
         pixels.setPadding(dp(4),0,0,dp(6));
         p.content.addView(pixels,-1,-2);
-        captureQuality.changed=i->pixels.setText("Hingga "+ScanQuality.EDGES[i]+" px");
+        captureQuality.changed=i->pixels.setText(Lang.text(R.string.ui_up_to)+ScanQuality.EDGES[i]+" px");
         captureQuality.changed.accept(qualityIndex);
-        Panel.Choice resolution=p.choose("Resolusi impor",new String[]{"1600 px","2200 px","3000 px"},pref("resolution",2));
-        Panel.Choice effect=p.choose("Efek awal",filters,pref("defaultFilter",0));
+        Panel.Choice resolution=p.choose(Lang.text(R.string.ui_import_resolution),new String[]{"1600 px","2200 px","3000 px"},pref("resolution",2));
+        Panel.Choice effect=p.choose(Lang.text(R.string.ui_default_effect),filters,pref("defaultFilter",0));
         TextView level=text("",14,ink);
         p.content.addView(level,-1,dp(32));
         SeekBar amount=new SeekBar(this);
         amount.setMax(100);amount.setProgress(pref("defaultStrength",100));
-        level.setText("Intensitas  ·  "+amount.getProgress()+"%");
-        amount.setContentDescription("Intensitas awal");
+        level.setText(Lang.text(R.string.ui_intensity)+amount.getProgress()+"%");
+        amount.setContentDescription(Lang.text(R.string.ui_default_intensity));
         amount.setProgressTintList(android.content.res.ColorStateList.valueOf(teal));
         amount.setThumbTintList(android.content.res.ColorStateList.valueOf(teal));
         amount.setOnSeekBarChangeListener(new Slider(){
-            public void onProgressChanged(SeekBar bar,int n,boolean user){level.setText("Intensitas  ·  "+n+"%");}
+            public void onProgressChanged(SeekBar bar,int n,boolean user){level.setText(Lang.text(R.string.ui_intensity)+n+"%");}
         });
         p.content.addView(amount,-1,dp(44));
         effect.changed=i->{int show=i==0?View.GONE:View.VISIBLE;level.setVisibility(show);amount.setVisibility(show);};
         effect.select(effect.selected);
-        Panel.Choice quality=p.choose("Kualitas JPG",new String[]{"80%","90%","95%","100%"},pref("jpg",2));
-        Panel.Choice page=p.choose("Kertas PDF",new String[]{"Asli","A4","F4"},pref("paper",0));
+        Panel.Choice quality=p.choose(Lang.text(R.string.ui_jpg_quality),new String[]{"80%","90%","95%","100%"},pref("jpg",2));
+        Panel.Choice page=p.choose(Lang.text(R.string.ui_pdf_paper_size),new String[]{Lang.text(R.string.ui_original),"A4","F4"},pref("paper",0));
         p.note("A4  210 × 297 mm     ·     F4  210 × 330 mm");
-        p.action("Simpan perubahan",true,()->{
+        p.action(Lang.text(R.string.ui_save_changes),true,()->{
             boolean enable=lock.selected==1&&!UnlockActivity.enabled(this);
             if(enable&&androidx.biometric.BiometricManager.from(this).canAuthenticate(UnlockActivity.METHODS)
                     !=androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS){
-                toast("Aktifkan kunci layar di pengaturan Android.");return;
+                toast(Lang.text(R.string.ui_set_up_a_screen_lock_in_android_settings));return;
             }
             paper=page.selected;
             haptics=touch.selected==1;
@@ -333,12 +335,14 @@ public class MainActivity extends Activity {
             getPreferences(0).edit().putInt("theme",theme.selected).putInt("haptics",touch.selected).putInt("resolution",resolution.selected)
                 .putInt("defaultFilter",effect.selected).putInt("defaultStrength",amount.getProgress())
                 .putInt("jpg",quality.selected).putInt("paper",paper).apply();
+            boolean refresh=theme.selected!=oldTheme||wasEnglish!=(language.selected==1);
+            if(wasEnglish!=(language.selected==1))Lang.select(this,language.selected==1);
             p.close();
             if(enable){
-                refreshAfterUnlock=theme.selected!=oldTheme;
+                refreshAfterUnlock=refresh;
                 startActivityForResult(new Intent(this,UnlockActivity.class),UnlockActivity.ENABLE);
-            }else if(theme.selected!=oldTheme)recreate();
-            else toast("Pengaturan tersimpan");
+            }else if(refresh)recreate();
+            else toast(Lang.text(R.string.ui_settings_saved));
         });
         p.show();
     }
@@ -355,7 +359,7 @@ public class MainActivity extends Activity {
         slider.setThumbTintList(android.content.res.ColorStateList.valueOf(teal));
         row.addView(slider,new LinearLayout.LayoutParams(0,dp(48),1));
         TextView number=text("",14,teal);number.setGravity(Gravity.CENTER);
-        number.setContentDescription("Atur ulang "+name);
+        number.setContentDescription(Lang.text(R.string.ui_reset)+name);
         number.setOnClickListener(v->slider.setProgress(100));
         row.addView(number,dp(48),dp(48));slider.setTag(number);
         return slider;
@@ -368,8 +372,8 @@ public class MainActivity extends Activity {
         body.setFitsSystemWindows(true);
         body.setBackgroundColor(mist);
         LinearLayout header=line(body);
-        cell(header,button("Batal",false,dialog::dismiss),46,1);
-        TextView title=text("Efek",18,ink);title.setGravity(Gravity.CENTER);
+        cell(header,button(Lang.text(R.string.ui_cancel),false,dialog::dismiss),46,1);
+        TextView title=text(Lang.text(R.string.ui_effects),18,ink);title.setGravity(Gravity.CENTER);
         cell(header,title,46,1.3f);
         FrameLayout canvas=new FrameLayout(this);
         canvas.setBackgroundColor(soft);
@@ -394,32 +398,32 @@ public class MainActivity extends Activity {
         TextView level=text("",15,ink);level.setGravity(Gravity.CENTER);
         controls.addView(level,-1,dp(36));
         SeekBar amount=new SeekBar(this);
-        amount.setContentDescription("Intensitas efek");amount.setMax(100);amount.setProgress(strength(page));
+        amount.setContentDescription(Lang.text(R.string.ui_effect_intensity));amount.setMax(100);amount.setProgress(strength(page));
         amount.setProgressTintList(android.content.res.ColorStateList.valueOf(teal));
         amount.setThumbTintList(android.content.res.ColorStateList.valueOf(teal));
         controls.addView(amount,-1,dp(46));
-        SeekBar light=adjustment(controls,"Kecerahan",value(page,"light"));
-        SeekBar contrast=adjustment(controls,"Kontras",value(page,"contrast"));
+        SeekBar light=adjustment(controls,Lang.text(R.string.ui_brightness),value(page,"light"));
+        SeekBar contrast=adjustment(controls,Lang.text(R.string.ui_contrast),value(page,"contrast"));
         HorizontalScrollView smartBar=new HorizontalScrollView(this);
         smartBar.setHorizontalScrollBarEnabled(false);
         LinearLayout switches=new LinearLayout(this);
         smartBar.addView(switches,-2,-2);
         controls.addView(smartBar,1,new LinearLayout.LayoutParams(-1,dp(48)));
-        String[] names={"Bayangan","Lipatan","Putihkan","Tajamkan","Bintik","Jaga warna"};
+        String[] names={Lang.text(R.string.ui_shadows),Lang.text(R.string.ui_creases),Lang.text(R.string.ui_whiten),Lang.text(R.string.ui_sharpen),Lang.text(R.string.ui_noise),Lang.text(R.string.ui_keep_colors)};
         ImageView before=new ImageView(this);
         before.setVisibility(View.GONE);canvas.addView(before,-1,-1);
-        TextView compare=text("Tahan gambar untuk membandingkan",12,secondary);
+        TextView compare=text(Lang.text(R.string.ui_press_and_hold_to_compare),12,secondary);
         compare.setGravity(Gravity.CENTER);body.addView(compare,2,new LinearLayout.LayoutParams(-1,dp(26)));
         canvas.setOnTouchListener((v,event)->{
             int action=event.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN&&original.getDrawable()!=null){
                 before.setImageDrawable(original.getDrawable());
                 composite.setVisibility(View.INVISIBLE);before.setVisibility(View.VISIBLE);
-                compare.setText("Sebelum efek");
+                compare.setText(Lang.text(R.string.ui_before_effects));
             }else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
                 before.setVisibility(View.GONE);before.setImageDrawable(null);
                 composite.setVisibility(View.VISIBLE);
-                compare.setText("Tahan gambar untuk membandingkan");
+                compare.setText(Lang.text(R.string.ui_press_and_hold_to_compare));
             }
             return true;
         });
@@ -431,7 +435,7 @@ public class MainActivity extends Activity {
                     boolean on=(disabled&(1<<i))==0;
                     b.setSelected(on);
                     b.setText((on?"✓  ":"")+names[i]);
-                    b.setContentDescription(names[i]+(on?", aktif":", nonaktif"));
+                    b.setContentDescription(names[i]+(on?Lang.text(R.string.ui_on_89):Lang.text(R.string.ui_off_90)));
                     b.setTextColor(on?0xff145c50:secondary);
                     b.setBackground(shape(on?0xffdaf5ea:soft,20));
                 }
@@ -452,7 +456,7 @@ public class MainActivity extends Activity {
             void blend(){
                 int n=mode==0?0:amount.getProgress();
                 layer.setAlpha(n/100f);
-                level.setText(mode==0?"Tanpa efek":"Intensitas  ·  "+n+"%");
+                level.setText(mode==0?Lang.text(R.string.ui_no_effects):Lang.text(R.string.ui_intensity)+n+"%");
                 amount.setEnabled(mode!=0);
             }
             void select(int id){
@@ -510,7 +514,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));
             lp.setMargins(0,0,dp(6),0);strip.addView(tab,lp);
         }
-        cell(header,button("Terapkan",true,()->{
+        cell(header,button(Lang.text(R.string.ui_apply),true,()->{
             checkpoint();
             getPreferences(0).edit().putInt(page.getName()+"filter",live.mode)
                 .putInt(page.getName()+"smartOff",live.disabled)
@@ -550,7 +554,7 @@ public class MainActivity extends Activity {
         worker.execute(()->{for(File f:files)f.delete();});
     }
     void resumeScan(ScanRecord entry){
-        for(File f:entry.pages)if(!f.isFile()){toast("Ada halaman yang tidak tersedia");return;}
+        for(File f:entry.pages)if(!f.isFile()){toast(Lang.text(R.string.ui_some_pages_are_unavailable));return;}
         activeId=entry.id;activeTime=entry.time;
         pages.clear();pages.addAll(entry.pages);index=entry.index;
         search.clearFocus();
@@ -584,7 +588,7 @@ public class MainActivity extends Activity {
         if(returnRequested)homeScreen();
     }
     String scanTitle(ScanRecord entry){
-        return "Pindai "+android.text.format.DateFormat.format("dd MMM yyyy, HH:mm",entry.time);
+        return Lang.text(R.string.ui_scan)+new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm",Lang.locale()).format(new java.util.Date(entry.time));
     }
     boolean displayScans(String q){
         int count=0;
@@ -592,21 +596,21 @@ public class MainActivity extends Activity {
             String name=scanTitle(item);
             if(!name.toLowerCase(Locale.ROOT).contains(q))continue;
             if(count==0){
-                TextView heading=text("Riwayat pindai",21,ink);
+                TextView heading=text(Lang.text(R.string.ui_scan_history),21,ink);
                 heading.setTypeface(Typeface.DEFAULT_BOLD);
                 LinearLayout header=line(recent);
                 header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
                 if(q.isEmpty()){
-                    TextView clear=text("Hapus riwayat",14,tint(Panel.RED));
+                    TextView clear=text(Lang.text(R.string.ui_clear_history),14,tint(Panel.RED));
                     clear.setGravity(Gravity.CENTER);
                     clear.setPadding(dp(8),0,dp(8),0);
-                    clickable(clear,()->new Panel(this,"Hapus semua riwayat?",R.drawable.ic_delete,Panel.RED,true)
+                    clickable(clear,()->new Panel(this,Lang.text(R.string.ui_clear_all_history),R.drawable.ic_delete,Panel.RED,true)
                         .askDelete(trash::clearHistory),Color.TRANSPARENT,16);
                     header.addView(clear,-2,dp(54));
                 }else heading.setMinHeight(dp(54));
             }
             if(count++>=3&&!filesOnly&&q.isEmpty()){
-                Button all=button("Lihat semua",false,()->tab(true));
+                Button all=button(Lang.text(R.string.ui_view_all),false,()->tab(true));
                 all.setTextColor(tint(teal));recent.addView(all,-1,dp(48));break;
             }
             LinearLayout row=line(recent);row.setPadding(0,dp(9),0,dp(9));
@@ -618,13 +622,13 @@ public class MainActivity extends Activity {
             LinearLayout detail=column();detail.setPadding(dp(12),0,0,0);
             TextView title=text(name,15,ink);title.setTypeface(Typeface.create("sans-serif-medium",0));
             detail.addView(title,-1,-2);
-            detail.addView(text(item.pages.size()+" halaman  ·  Terakhir di halaman "+(item.index+1),12,secondary),-1,-2);
+            detail.addView(text(item.pages.size()+Lang.text(R.string.ui_pages_last_viewed_page)+(item.index+1),12,secondary),-1,-2);
             row.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
-            action(row,R.drawable.ic_more,"Opsi "+name,()->{
+            action(row,R.drawable.ic_more,Lang.text(R.string.ui_options_for)+name,()->{
                 Panel menu=new Panel(this,name,R.drawable.ic_scan,teal,false);
-                menu.row("Lanjutkan edit",R.drawable.ic_pen,teal,()->resumeScan(item));
-                menu.row("Hapus dari riwayat",R.drawable.ic_delete,Panel.RED,()->
-                    new Panel(this,"Hapus hasil pindai?",R.drawable.ic_delete,Panel.RED,true)
+                menu.row(Lang.text(R.string.ui_resume_editing),R.drawable.ic_pen,teal,()->resumeScan(item));
+                menu.row(Lang.text(R.string.ui_remove_from_history),R.drawable.ic_delete,Panel.RED,()->
+                    new Panel(this,Lang.text(R.string.ui_delete_scan),R.drawable.ic_delete,Panel.RED,true)
                         .askDelete(()->trash.moveScan(item)));
                 menu.show();
             });
@@ -634,7 +638,7 @@ public class MainActivity extends Activity {
     }
     void menuButton(LinearLayout bar,boolean editing){
         ImageView anchor=icon(R.drawable.ic_more,ink);
-        anchor.setContentDescription(editing?"Opsi dokumen":"Lainnya");
+        anchor.setContentDescription(editing?Lang.text(R.string.ui_document_options):Lang.text(R.string.ui_more));
         bar.addView(anchor,dp(48),dp(48));
         clickable(anchor,()->floatingMenu(anchor,editing),Color.TRANSPARENT,24);
     }
@@ -671,15 +675,15 @@ public class MainActivity extends Activity {
             }
         }
         Menu menu=new Menu();
-        if(editing&&pages.size()<=2)menu.row(R.drawable.ic_card,"Susun kartu A4",()->new Cards(this).review());
+        if(editing&&pages.size()<=2)menu.row(R.drawable.ic_card,Lang.text(R.string.ui_arrange_cards_on_a4),()->new Cards(this).review());
         if(editing)menu.row(R.drawable.ic_toolbox,"PDF Toolbox",pdfTools::menu);
-        if(!editing)menu.row(R.drawable.ic_delete,"Tempat Sampah",trash::show);
-        menu.row(R.drawable.ic_effects,"Pengaturan",this::settings);
+        if(!editing)menu.row(R.drawable.ic_delete,Lang.text(R.string.ui_trash),trash::show);
+        menu.row(R.drawable.ic_effects,Lang.text(R.string.ui_settings),this::settings);
         menu.divider();
-        if(editing)menu.row(R.drawable.ic_delete,"Hapus halaman",this::remove);
+        if(editing)menu.row(R.drawable.ic_delete,Lang.text(R.string.ui_delete_page_111),this::remove);
         else{
-            menu.row(R.drawable.ic_download,"Periksa pembaruan",()->updates.check(true));
-            menu.row(R.drawable.ic_history,"Riwayat versi",updates::history);
+            menu.row(R.drawable.ic_download,Lang.text(R.string.ui_check_for_updates),()->updates.check(true));
+            menu.row(R.drawable.ic_history,Lang.text(R.string.ui_version_history),updates::history);
         }
         popup.showAsDropDown(anchor,0,dp(3),editing?Gravity.START:Gravity.END);
     }
@@ -751,15 +755,15 @@ public class MainActivity extends Activity {
     void dashboard(){
         home.setFocusableInTouchMode(true);
         shortcuts=column();home.addView(shortcuts,-1,-2);
-        TextView greeting=text("Halo! Mau mulai\ndari mana?",38,ink);
+        TextView greeting=text(Lang.text(R.string.ui_hello_where_to_start),38,ink);
         greeting.setTypeface(Typeface.DEFAULT_BOLD);greeting.setLetterSpacing(-.05f);
         greeting.setPadding(dp(7),dp(18),0,dp(50));
         shortcuts.addView(greeting,-1,-2);
         LinearLayout first=line(shortcuts),second=line(shortcuts);
-        tile(first,"Pindai",R.drawable.ic_scan,0xffddf4fa,this::scan);
-        tile(first,"Impor",R.drawable.ic_import_doc,0xfff8f8f8,this::pick);
-        tile(second,"Konversi",R.drawable.ic_convert,0xffe0f6df,()->pick(6));
-        tile(second,"Folder",R.drawable.ic_folder,0xfffff4bd,this::folders);
+        tile(first,Lang.text(R.string.ui_scan_115),R.drawable.ic_scan,0xffddf4fa,this::scan);
+        tile(first,Lang.text(R.string.ui_import),R.drawable.ic_import_doc,0xfff8f8f8,this::pick);
+        tile(second,Lang.text(R.string.ui_convert),R.drawable.ic_convert,0xffe0f6df,()->pick(6));
+        tile(second,Lang.text(R.string.ui_folders),R.drawable.ic_folder,0xfffff4bd,this::folders);
         LinearLayout toolbox=new LinearLayout(this);
         toolbox.setGravity(Gravity.CENTER_VERTICAL);
         toolbox.setPadding(dp(14),dp(12),dp(16),dp(12));
@@ -778,7 +782,7 @@ public class MainActivity extends Activity {
         shortcuts.addView(toolbox,toolboxLayout);
         search=new EditText(this);
         search.setSingleLine();search.setTextSize(15);search.setTextColor(ink);
-        search.setHint("Cari dokumen atau folder");search.setHintTextColor(secondary);
+        search.setHint(Lang.text(R.string.ui_search_documents_or_folders));search.setHintTextColor(secondary);
         search.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph(R.drawable.ic_search,ink),null,null,null);
         search.setCompoundDrawablePadding(dp(10));search.setPadding(dp(16),0,dp(12),0);
         android.graphics.drawable.GradientDrawable field=shape(surface,28);
@@ -814,12 +818,12 @@ public class MainActivity extends Activity {
         search.clearFocus();
         getSystemService(android.view.inputmethod.InputMethodManager.class)
             .hideSoftInputFromWindow(search.getWindowToken(),0);
-        Panel p=new Panel(this,"Alat",R.drawable.ic_tools,teal,false);
-        p.row("Pindai kartu",R.drawable.ic_card,teal,()->scan(true));
+        Panel p=new Panel(this,Lang.text(R.string.ui_tools),R.drawable.ic_tools,teal,false);
+        p.row(Lang.text(R.string.ui_scan_card),R.drawable.ic_card,teal,()->scan(true));
         p.row("PDF Toolbox",R.drawable.ic_toolbox,0xff5437a5,pdfTools::menu);
-        p.row("Penghapus",R.drawable.ic_eraser,Panel.GREEN,()->pick(ERASE_FILE));
-        p.row("Paraf & Stempel",R.drawable.ic_pen,0xff5842a8,()->pick(SIGN_FILE));
-        p.row("Salin teks (OCR)",R.drawable.ic_ocr,teal,()->pick(OCR_FILE));
+        p.row(Lang.text(R.string.ui_eraser),R.drawable.ic_eraser,Panel.GREEN,()->pick(ERASE_FILE));
+        p.row(Lang.text(R.string.ui_sign_stamp),R.drawable.ic_pen,0xff5842a8,()->pick(SIGN_FILE));
+        p.row(Lang.text(R.string.ui_copy_text_ocr),R.drawable.ic_ocr,teal,()->pick(OCR_FILE));
         selectTab(toolsTab);
         p.dialog.setOnDismissListener(v->selectTab(filesOnly?filesTab:startTab));
         p.show();
@@ -829,9 +833,9 @@ public class MainActivity extends Activity {
         LinearLayout pill=new LinearLayout(this);
         pill.setBackground(shape(Color.BLACK,36));pill.setPadding(dp(6),dp(6),dp(6),dp(6));
         actions.addView(pill,-2,-2);
-        startTab=action(pill,R.drawable.ic_grid,"Beranda",()->tab(false));
-        filesTab=action(pill,R.drawable.ic_doc,"Dokumen tersimpan",()->tab(true));
-        toolsTab=action(pill,R.drawable.ic_tools,"Alat",this::openTools);
+        startTab=action(pill,R.drawable.ic_grid,Lang.text(R.string.ui_home),()->tab(false));
+        filesTab=action(pill,R.drawable.ic_doc,Lang.text(R.string.ui_saved_documents),()->tab(true));
+        toolsTab=action(pill,R.drawable.ic_tools,Lang.text(R.string.ui_tools),this::openTools);
         actions.setGravity(Gravity.CENTER);
         tab(false);
     }
@@ -870,12 +874,12 @@ public class MainActivity extends Activity {
         }
         if(docs.isEmpty()){
             if(!anyScan&&(!q.isEmpty()||filesOnly)){
-                TextView empty=text(q.isEmpty()?"Belum ada dokumen":"Dokumen tidak ditemukan",15,secondary);
+                TextView empty=text(q.isEmpty()?Lang.text(R.string.ui_no_documents_yet):Lang.text(R.string.ui_no_documents_found),15,secondary);
                 empty.setGravity(Gravity.CENTER);recent.addView(empty,-1,dp(90));
             }
             return;
         }
-        TextView heading=text(!q.isEmpty()?"Hasil pencarian":filesOnly?"PDF tersimpan":"PDF terbaru",21,ink);
+        TextView heading=text(!q.isEmpty()?Lang.text(R.string.ui_search_results):filesOnly?Lang.text(R.string.ui_saved_pdfs):Lang.text(R.string.ui_recent_pdfs),21,ink);
         heading.setTypeface(Typeface.DEFAULT_BOLD);recent.addView(heading,-1,dp(58));
         int limit=filesOnly||!q.isEmpty()?docs.size():Math.min(10,docs.size());
         for(File doc:docs.subList(0,limit)){
@@ -887,7 +891,7 @@ public class MainActivity extends Activity {
             name.setSingleLine();name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             name.setTypeface(Typeface.create("sans-serif-medium",0));
             detail.addView(name,-1,dp(25));
-            String date=android.text.format.DateFormat.format("dd MMM yyyy",doc.lastModified()).toString();
+            String date=new java.text.SimpleDateFormat("dd MMM yyyy",Lang.locale()).format(new java.util.Date(doc.lastModified())).toString();
             TextView meta=text(doc.getParentFile().getName()+"  ·  "+date+"  ·  "+((doc.length()+1023)/1024)+" KB",12,secondary);
             meta.setSingleLine();detail.addView(meta,-1,dp(22));
             row.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
@@ -897,10 +901,10 @@ public class MainActivity extends Activity {
         }
     }
     void addPage(){
-        Panel p=new Panel(this,"Tambah halaman",R.drawable.ic_add,teal,false);
+        Panel p=new Panel(this,Lang.text(R.string.ui_add_page),R.drawable.ic_add,teal,false);
         LinearLayout pair=line(p.content);
-        tile(pair,"Pindai",R.drawable.ic_scan,0xffddf4fa,()->{p.close();scan();});
-        tile(pair,"Impor",R.drawable.ic_import_doc,0xffe0f6df,()->{p.close();pick();});
+        tile(pair,Lang.text(R.string.ui_scan_115),R.drawable.ic_scan,0xffddf4fa,()->{p.close();scan();});
+        tile(pair,Lang.text(R.string.ui_import),R.drawable.ic_import_doc,0xffe0f6df,()->{p.close();pick();});
         p.show();
     }
     final Updates updates=new Updates(this);
@@ -927,15 +931,15 @@ public class MainActivity extends Activity {
 
         menuButton(topHome,false);
         topEdit=line(root);
-        action(topEdit,R.drawable.ic_prev,"Kembali ke beranda",this::homeScreen);
+        action(topEdit,R.drawable.ic_prev,Lang.text(R.string.ui_back_to_home),this::homeScreen);
         menuButton(topEdit,true);
         pageInfo=text("",13,ink);pageInfo.setGravity(Gravity.CENTER);
         pageInfo.setSingleLine();pageInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
         pageInfo.setTypeface(Typeface.create("sans-serif-medium",0));
         topEdit.addView(pageInfo,new LinearLayout.LayoutParams(0,dp(58),1));
-        action(topEdit,R.drawable.ic_folder,"Simpan ke folder",this::folders);
-        action(topEdit,R.drawable.ic_share,"Bagikan",this::shareMenu);
-        Button exportButton=button("Ekspor",true,this::exportMenu);
+        action(topEdit,R.drawable.ic_folder,Lang.text(R.string.ui_save_to_folder),this::folders);
+        action(topEdit,R.drawable.ic_share,Lang.text(R.string.ui_share),this::shareMenu);
+        Button exportButton=button(Lang.text(R.string.ui_export),true,this::exportMenu);
         topEdit.addView(exportButton,dp(82),dp(40));
         status=text("",13,teal);status.setVisibility(View.GONE);status.setGravity(Gravity.CENTER);root.addView(status,-1,-2);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -946,7 +950,7 @@ public class MainActivity extends Activity {
         dashboard();
         preview=new PagePreview(this,direction->navigate(index+direction));preview.setPadding(dp(12),dp(12),dp(12),dp(12));
         preview.setBackground(shape(soft,12));
-        preview.setContentDescription("Pratinjau halaman");stage.addView(preview,-1,-1);
+        preview.setContentDescription(Lang.text(R.string.ui_page_preview));stage.addView(preview,-1,-1);
         editor=column();root.addView(editor,-1,-2);
         stripView=new HorizontalScrollView(this);stripView.setHorizontalScrollBarEnabled(false);
         stripView.setOnScrollChangeListener((v,x,y,ox,oy)->visibleThumbs());
@@ -954,14 +958,14 @@ public class MainActivity extends Activity {
         stripView.setFillViewport(true);stripView.addView(film,-2,-2);
         editor.addView(stripView,-1,dp(68));
         LinearLayout nav=line(editor);nav.setGravity(Gravity.CENTER);
-        undoButton=action(nav,R.drawable.ic_undo,"Urungkan",()->rewind(false));
+        undoButton=action(nav,R.drawable.ic_undo,Lang.text(R.string.ui_undo),()->rewind(false));
         nav.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        backPage=action(nav,R.drawable.ic_prev,"Halaman sebelumnya",()->{navigate(index-1);});
+        backPage=action(nav,R.drawable.ic_prev,Lang.text(R.string.ui_previous_page),()->{navigate(index-1);});
         TextView counter=text("",14,ink);counter.setGravity(Gravity.CENTER);counter.setTag("counter");
         nav.addView(counter,dp(88),dp(52));
-        nextPage=action(nav,R.drawable.ic_next,"Halaman berikutnya",()->{navigate(index+1);});
+        nextPage=action(nav,R.drawable.ic_next,Lang.text(R.string.ui_next_page),()->{navigate(index+1);});
         nav.addView(new Space(this),new LinearLayout.LayoutParams(0,1,1));
-        redoButton=action(nav,R.drawable.ic_redo,"Ulangi",()->rewind(true));
+        redoButton=action(nav,R.drawable.ic_redo,Lang.text(R.string.ui_redo),()->rewind(true));
         View rule=new View(this);rule.setBackgroundColor(lineColor);editor.addView(rule,-1,dp(1));
         HorizontalScrollView strip=new HorizontalScrollView(this);
         strip.setFillViewport(true);
@@ -970,13 +974,13 @@ public class MainActivity extends Activity {
         LinearLayout tools=new LinearLayout(this);
         strip.addView(tools,-2,-2);
         editor.addView(strip,-1,dp(68));
-        tool(tools,R.drawable.ic_crop,"Potong",()->annotate(true));
-        tool(tools,R.drawable.ic_rotate,"Putar",()->edit("rotation",90));
-        tool(tools,R.drawable.ic_effects,"Efek",this::effects);
-        tool(tools,R.drawable.ic_eraser,"Hapus",()->annotate(false,true));
-        tool(tools,R.drawable.ic_ocr,"Teks",this::ocr);
-        tool(tools,R.drawable.ic_pen,"Paraf & Stempel",signatures::menu);
-        tool(tools,R.drawable.ic_add,"Tambah",this::addPage);
+        tool(tools,R.drawable.ic_crop,Lang.text(R.string.ui_crop),()->annotate(true));
+        tool(tools,R.drawable.ic_rotate,Lang.text(R.string.ui_rotate),()->edit("rotation",90));
+        tool(tools,R.drawable.ic_effects,Lang.text(R.string.ui_effects),this::effects);
+        tool(tools,R.drawable.ic_eraser,Lang.text(R.string.ui_erase),()->annotate(false,true));
+        tool(tools,R.drawable.ic_ocr,Lang.text(R.string.ui_text),this::ocr);
+        tool(tools,R.drawable.ic_pen,Lang.text(R.string.ui_sign_stamp),signatures::menu);
+        tool(tools,R.drawable.ic_add,Lang.text(R.string.ui_add),this::addPage);
         navigation();
     }
     public void onCreate(Bundle state){
@@ -1008,7 +1012,7 @@ public class MainActivity extends Activity {
         show();
         if(state!=null&&state.getBoolean("trashOpen"))trash.show();
     }
-    final String[] filters={"Asli","Abu-abu","Fotokopi","Kontras","Bersih","Pintar"};
+    final String[] filters={Lang.text(R.string.ui_original),Lang.text(R.string.ui_grayscale),Lang.text(R.string.ui_photocopy),Lang.text(R.string.ui_contrast),Lang.text(R.string.ui_clean),Lang.text(R.string.ui_smart)};
     void label(){
         boolean empty=pages.isEmpty();
         filmstrip();
@@ -1033,15 +1037,15 @@ public class MainActivity extends Activity {
         Markup m=erase?new Eraser(this,shown):new Markup(this,shown,crop);
         Dialog d=new Dialog(this,dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         LinearLayout body=column();body.setFitsSystemWindows(true);
-        TextView guide=text(erase?"Usap bagian yang ingin dihapus":crop?"Geser empat sudut kertas":"Tulis langsung di area tanda tangan",16,ink);
+        TextView guide=text(erase?Lang.text(R.string.ui_brush_over_the_area_to_erase):crop?Lang.text(R.string.ui_drag_the_four_page_corners):Lang.text(R.string.ui_sign_directly_in_the_signature_area),16,ink);
         guide.setGravity(Gravity.CENTER);body.addView(guide,-1,dp(54));
         body.addView(m,new LinearLayout.LayoutParams(-1,0,1));
         if(erase){
             LinearLayout sizes=line(body);
-            TextView label=text("Ukuran kuas",14,ink);
+            TextView label=text(Lang.text(R.string.ui_brush_size),14,ink);
             label.setPadding(dp(16),0,0,0);sizes.addView(label);
             SeekBar brush=new SeekBar(this);
-            brush.setContentDescription("Ukuran kuas");brush.setMax(95);brush.setProgress(35);
+            brush.setContentDescription(Lang.text(R.string.ui_brush_size));brush.setMax(95);brush.setProgress(35);
             brush.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
                 public void onStartTrackingTouch(SeekBar b){}
                 public void onStopTrackingTouch(SeekBar b){}
@@ -1052,14 +1056,14 @@ public class MainActivity extends Activity {
             sizes.addView(brush,new LinearLayout.LayoutParams(0,dp(52),1));
         }
         LinearLayout bar=line(body);
-        cell(bar,button("Batal",false,d::dismiss),52,1);
+        cell(bar,button(Lang.text(R.string.ui_cancel),false,d::dismiss),52,1);
         if(crop)cell(bar,button("Auto",false,m::detect),52,1);
-        cell(bar,button("Ulang",false,m::reset),52,1);
-        cell(bar,button("Terapkan",true,()->{
-            if(crop&&!Paper.valid(m.corners)){toast("Periksa posisi sudut");return;}
-            if(!crop&&(erase?((Eraser)m).selected.isEmpty():m.strokes.isEmpty())){toast(erase?"Pilih area dulu":"Tulis tanda tangan dulu");return;}
+        cell(bar,button(Lang.text(R.string.ui_reset_166),false,m::reset),52,1);
+        cell(bar,button(Lang.text(R.string.ui_apply),true,()->{
+            if(crop&&!Paper.valid(m.corners)){toast(Lang.text(R.string.ui_check_the_corners));return;}
+            if(!crop&&(erase?((Eraser)m).selected.isEmpty():m.strokes.isEmpty())){toast(erase?Lang.text(R.string.ui_select_an_area_first):Lang.text(R.string.ui_add_a_signature_first));return;}
             File sourcePage=current();
-            if(crop||erase)processing(erase?"Menghapus…":"Merapikan tepi…");
+            if(crop||erase)processing(erase?Lang.text(R.string.ui_erasing):Lang.text(R.string.ui_straightening_edges));
             d.dismiss();busy=true;
             worker.execute(()->{
                 ArrayList<File> output=new ArrayList<>();
@@ -1081,7 +1085,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(()->{
                         checkpoint();pages.set(index,output.get(0));show();
                     });
-                }catch(Exception e){runOnUiThread(()->{finishWork();toast("Gagal menerapkan perubahan");});}
+                }catch(Exception e){runOnUiThread(()->{finishWork();toast(Lang.text(R.string.ui_could_not_apply_changes));});}
             });
         }),52,1.4f);
         drawing=d;d.setOnDismissListener(v->drawing=null);d.setContentView(body);d.show();
@@ -1089,18 +1093,18 @@ public class MainActivity extends Activity {
     }
     void ocr(){
         if(shown==null)return;
-        busy=true;status.setVisibility(View.VISIBLE);status.setText("Membaca teks…");
+        busy=true;status.setVisibility(View.VISIBLE);status.setText(Lang.text(R.string.ui_reading_text));
         TextRecognizer client=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         client.process(InputImage.fromBitmap(shown,0)).addOnCompleteListener(task->{
             client.close();if(returnRequested){finishWork();return;}busy=false;label();
             if(isDestroyed()||isFinishing())return;
-            if(!task.isSuccessful()||task.getResult().getText().trim().isEmpty()){toast("Teks belum terbaca");return;}
-            Panel p=new Panel(this,"Hasil OCR",R.drawable.ic_ocr,0xff6544bb,false);
-            EditText result=p.input("Teks hasil pindai",true);
+            if(!task.isSuccessful()||task.getResult().getText().trim().isEmpty()){toast(Lang.text(R.string.ui_no_text_detected));return;}
+            Panel p=new Panel(this,Lang.text(R.string.ui_ocr_results),R.drawable.ic_ocr,0xff6544bb,false);
+            EditText result=p.input(Lang.text(R.string.ui_scanned_text),true);
             result.setText(task.getResult().getText());
-            p.action("Salin teks",true,()->{
+            p.action(Lang.text(R.string.ui_copy_text),true,()->{
                 getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("scndoc",result.getText().toString()));
-                p.close();toast("Teks disalin");
+                p.close();toast(Lang.text(R.string.ui_text_copied));
             });
             p.show();
         });
@@ -1108,26 +1112,26 @@ public class MainActivity extends Activity {
     void folders(){
         File base=new File(getFilesDir(),"Dokumen");base.mkdirs();
         File[] dirs=base.listFiles(File::isDirectory);
-        if(dirs==null){toast("Folder tidak dapat dibuka");return;}
+        if(dirs==null){toast(Lang.text(R.string.ui_could_not_open_folder));return;}
         Arrays.sort(dirs);
-        Panel p=new Panel(this,"Folder",R.drawable.ic_folder,0xff996009,false);
-        if(dirs.length==0)p.note("Buat folder pertama untuk menyimpan PDF di perangkat ini.");
+        Panel p=new Panel(this,Lang.text(R.string.ui_folders),R.drawable.ic_folder,0xff996009,false);
+        if(dirs.length==0)p.note(Lang.text(R.string.ui_create_a_folder_to_save_pdfs_on_this_device));
         for(File dir:dirs)p.row(dir.getName(),R.drawable.ic_folder,0xff996009,()->openFolder(dir));
-        p.action("Buat folder",true,()->{
+        p.action(Lang.text(R.string.ui_create_folder),true,()->{
             p.close();
-            Panel create=new Panel(this,"Folder baru",R.drawable.ic_folder,teal,true);
-            EditText input=create.input("Nama folder",false);
+            Panel create=new Panel(this,Lang.text(R.string.ui_new_folder),R.drawable.ic_folder,teal,true);
+            EditText input=create.input(Lang.text(R.string.ui_folder_name),false);
             TextView error=text("",13,Panel.RED);
             error.setVisibility(View.GONE);create.content.addView(error,-1,-2);
-            create.action("Batal",false,create::close);
-            create.action("Buat",true,()->{
+            create.action(Lang.text(R.string.ui_cancel),false,create::close);
+            create.action(Lang.text(R.string.ui_create),true,()->{
                 String name=input.getText().toString().trim();
                 File dir=new File(base,name);
                 if(name.isEmpty()||name.contains("/")||name.startsWith(".")||name.indexOf(0)>=0){
-                    error.setText("Masukkan nama tanpa garis miring atau titik di awal.");
+                    error.setText(Lang.text(R.string.ui_avoid_slashes_and_leading_periods));
                 }else if(dir.mkdir()||dir.isDirectory()){
                     create.close();openFolder(dir);return;
-                }else error.setText("Folder tidak dapat dibuat.");
+                }else error.setText(Lang.text(R.string.ui_could_not_create_folder));
                 error.setVisibility(View.VISIBLE);
             });
             create.show();
@@ -1136,24 +1140,24 @@ public class MainActivity extends Activity {
     }
     void openFolder(File dir){
         File[] docs=dir.listFiles(f->f.getName().endsWith(".pdf"));
-        if(docs==null){toast("Folder tidak dapat dibuka");return;}
+        if(docs==null){toast(Lang.text(R.string.ui_could_not_open_folder));return;}
         Arrays.sort(docs,Collections.reverseOrder());
         Panel p=new Panel(this,dir.getName(),R.drawable.ic_folder,teal,false);
-        if(docs.length==0)p.note("Folder ini masih kosong.");
+        if(docs.length==0)p.note(Lang.text(R.string.ui_this_folder_is_empty));
         for(File doc:docs)p.row(doc.getName(),R.drawable.ic_doc,teal,()->{
             Panel file=new Panel(this,doc.getName(),R.drawable.ic_doc,teal,false);
             file.note(dir.getName()+"   ·   "+((doc.length()+1023)/1024)+" KB");
-            file.row("Tambahkan ke editor",R.drawable.ic_add,teal,()->onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc))));
-            file.row("Hapus PDF",R.drawable.ic_delete,Panel.RED,()->
-                new Panel(this,"Hapus PDF?",R.drawable.ic_delete,Panel.RED,true)
+            file.row(Lang.text(R.string.ui_add_to_editor),R.drawable.ic_add,teal,()->onActivityResult(2,RESULT_OK,new Intent().setData(Uri.fromFile(doc))));
+            file.row(Lang.text(R.string.ui_delete_pdf),R.drawable.ic_delete,Panel.RED,()->
+                new Panel(this,Lang.text(R.string.ui_delete_pdf_190),R.drawable.ic_delete,Panel.RED,true)
                 .askDelete(()->{
-                    toast(trash.movePdf(doc,false)?"Dipindahkan ke Tempat Sampah":"Gagal memindahkan PDF");
+                    toast(trash.movePdf(doc,false)?Lang.text(R.string.ui_moved_to_trash):Lang.text(R.string.ui_could_not_move_pdf));
                     if(pages.isEmpty())recentFiles();
                 }));
             file.show();
         });
-        p.action("Kembali",false,()->{p.close();folders();});
-        if(!pages.isEmpty())p.action("Simpan di sini",true,()->{p.close();exportMenu(dir);});
+        p.action(Lang.text(R.string.ui_back_193),false,()->{p.close();folders();});
+        if(!pages.isEmpty())p.action(Lang.text(R.string.ui_save_here),true,()->{p.close();exportMenu(dir);});
         p.show();
     }
     void clearOldShares(){
@@ -1163,15 +1167,15 @@ public class MainActivity extends Activity {
     }
     void shareMenu(){
         if(current()==null)return;
-        Panel panel=new Panel(this,"Bagikan",R.drawable.ic_share,Panel.GREEN,false);
-        panel.action("PDF · Semua halaman ("+pages.size()+")",true,()->{panel.close();shareDocument(true);});
-        panel.action("JPG · Halaman "+(index+1),false,()->{panel.close();shareDocument(false);});
+        Panel panel=new Panel(this,Lang.text(R.string.ui_share),R.drawable.ic_share,Panel.GREEN,false);
+        panel.action(Lang.text(R.string.ui_pdf_all_pages)+pages.size()+")",true,()->{panel.close();shareDocument(true);});
+        panel.action(Lang.text(R.string.ui_jpg_page)+(index+1),false,()->{panel.close();shareDocument(false);});
         panel.show();
     }
     void shareDocument(boolean pdf){
         if(busy||current()==null)return;
         busy=true;
-        processing("Menyiapkan "+(pdf?"PDF":"JPG")+"…");
+        processing(Lang.text(R.string.ui_preparing)+(pdf?"PDF":"JPG")+"…");
         worker.execute(()->{
             File file=null;
             try{
@@ -1193,39 +1197,39 @@ public class MainActivity extends Activity {
                     boolean cancelled=returnRequested;
                     finishWork();
                     if(cancelled||!hasWindowFocus())return;
-                    try{startActivity(Intent.createChooser(send,"Bagikan"));}
-                    catch(ActivityNotFoundException e){toast("Tidak ada aplikasi untuk berbagi");}
+                    try{startActivity(Intent.createChooser(send,Lang.text(R.string.ui_share)));}
+                    catch(ActivityNotFoundException e){toast(Lang.text(R.string.ui_no_sharing_apps_available));}
                 });
             }catch(IOException|RuntimeException|OutOfMemoryError e){
                 if(file!=null)file.delete();
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing())return;
                     finishWork();
-                    toast("Gagal menyiapkan dokumen");
+                    toast(Lang.text(R.string.ui_could_not_prepare_document));
                 });
             }
         });
     }
     void exportMenu(){exportMenu(null);}
     void exportMenu(File dir){
-        Panel p=new Panel(this,"Ekspor",R.drawable.ic_convert,Panel.GREEN,false);
+        Panel p=new Panel(this,Lang.text(R.string.ui_export),R.drawable.ic_convert,Panel.GREEN,false);
         Panel.Choice format=p.choose("Format",dir==null?new String[]{"PDF","JPG"}:new String[]{"PDF"},0);
         TextView info=text("",14,secondary);p.content.addView(info,-1,-2);
-        Panel.Choice size=p.choose("Ukuran kertas",new String[]{"Asli","A4","F4"},paper);
+        Panel.Choice size=p.choose(Lang.text(R.string.ui_paper_size),new String[]{Lang.text(R.string.ui_original),"A4","F4"},paper);
         format.changed=i->{
             size.box.setVisibility(i==0?View.VISIBLE:View.GONE);
-            info.setText(i==0?"Semua halaman ("+pages.size()+")":"Hanya halaman "+(index+1));
+            info.setText(i==0?Lang.text(R.string.ui_all_pages)+pages.size()+")":Lang.text(R.string.ui_only_page)+(index+1));
         };
         format.select(0);
-        p.title("Ukuran file");
-        EditText target=p.input("Target KB (opsional)",false);
+        p.title(Lang.text(R.string.ui_file_size));
+        EditText target=p.input(Lang.text(R.string.ui_target_kb_optional),false);
         target.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         if(kb>0)target.setText(String.valueOf(kb));
-        p.note("Kosongkan untuk mempertahankan kualitas. Target KB bersifat perkiraan.");
+        p.note(Lang.text(R.string.ui_leave_blank_to_keep_the_original_quality_the));
         TextView error=text("",13,Panel.RED);error.setVisibility(View.GONE);p.content.addView(error,-1,-2);
-        p.action("Simpan",true,()->{
+        p.action(Lang.text(R.string.ui_save),true,()->{
             try{kb=target.length()==0?0:Integer.parseInt(target.getText().toString());}
-            catch(NumberFormatException e){error.setText("Masukkan ukuran dalam KB yang valid.");error.setVisibility(View.VISIBLE);return;}
+            catch(NumberFormatException e){error.setText(Lang.text(R.string.ui_enter_a_valid_size_in_kb));error.setVisibility(View.VISIBLE);return;}
             paper=size.selected;p.close();
             if(dir==null)save(format.selected==0?3:4);
             else onActivityResult(3,RESULT_OK,new Intent().setData(Uri.fromFile(new File(dir,"scndoc-"+System.currentTimeMillis()+".pdf"))));
@@ -1258,7 +1262,7 @@ public class MainActivity extends Activity {
         }).start(),3000);
     }
     void save(int request){
-        if(current()==null){toast("Tambahkan halaman dulu");return;}
+        if(current()==null){toast(Lang.text(R.string.ui_add_a_page_first));return;}
         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType(request==3?"application/pdf":"image/jpeg")
             .putExtra(Intent.EXTRA_TITLE,"scndoc-"+System.currentTimeMillis()+(request==3?".pdf":".jpg")),request);
@@ -1289,7 +1293,7 @@ public class MainActivity extends Activity {
                 boolean cancelled=returnRequested;
                 finishWork();
                 if(cancelled||!f.equals(current()))return;
-                if(b==null){toast("Halaman tidak tersedia");return;}
+                if(b==null){toast(Lang.text(R.string.ui_page_unavailable));return;}
                 switch(request){
                     case Cards.REQUEST: new Cards(this).review();break;
                     case ERASE_FILE: annotate(false,true);break;
@@ -1466,14 +1470,14 @@ public class MainActivity extends Activity {
                 byte[] buffer=new byte[32768];int n;
                 while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
             }
-            return "Tersimpan · "+((tmp.length()+1023)/1024)+" KB"+(target>0&&tmp.length()>target?" (melebihi target)":"");
+            return Lang.text(R.string.ui_saved)+((tmp.length()+1023)/1024)+" KB"+(target>0&&tmp.length()>target?Lang.text(R.string.ui_over_target):"");
         }finally{tmp.delete();}
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
         super.onRequestPermissionsResult(code,names,results);
         if(code==Signatures.PHOTO){
             if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)camera(code);
-            else toast("Izin kamera diperlukan untuk memotret stempel");
+            else toast(Lang.text(R.string.ui_allow_camera_access_to_photograph_stamps));
         }
     }
     protected void onActivityResult(int code,int result,Intent data){
@@ -1482,7 +1486,7 @@ public class MainActivity extends Activity {
             awaitingUnlock=false;
             if(code==UnlockActivity.ENABLE){
                 if(refreshAfterUnlock){refreshAfterUnlock=false;recreate();}
-                else toast(result==RESULT_OK?"Kunci aplikasi aktif":"Kunci tidak diaktifkan");
+                else toast(result==RESULT_OK?Lang.text(R.string.ui_app_lock_enabled):Lang.text(R.string.ui_app_lock_was_not_enabled));
             }
             return;
         }
@@ -1495,7 +1499,7 @@ public class MainActivity extends Activity {
             if(result!=RESULT_OK||data==null){hideProcessing();return;}
             ArrayList<String> names=data.getStringArrayListExtra("pages");
             if(names==null||names.isEmpty()){hideProcessing();return;}
-            busy=true;processing("Menyiapkan editor…");
+            busy=true;processing(Lang.text(R.string.ui_opening_editor));
             worker.execute(()->{
                 ArrayList<File> added=new ArrayList<>();
                 try{
@@ -1522,17 +1526,17 @@ public class MainActivity extends Activity {
                     });
                 }catch(Exception e){
                     for(File file:added)file.delete();
-                    runOnUiThread(()->{finishWork();toast("Gagal membuka hasil pindai");});
+                    runOnUiThread(()->{finishWork();toast(Lang.text(R.string.ui_could_not_open_scan));});
                 }
             });
             return;
         }
         if(code==5||code==Cards.REQUEST){
             if(result!=RESULT_OK)hideProcessing();
-            else processing("Merapikan tepi…");
+            else processing(Lang.text(R.string.ui_straightening_edges));
         }
         if(result!=RESULT_OK||code<1||code>OCR_FILE)return;
-        busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?"Menambahkan halaman…":"Menyimpan…");
+        busy=true;status.setVisibility(View.VISIBLE);status.setText((code<3||code>=5)?Lang.text(R.string.ui_adding_pages):Lang.text(R.string.ui_saving));
         worker.execute(()->{
             ArrayList<File> added=new ArrayList<>();
             try{
@@ -1541,7 +1545,7 @@ public class MainActivity extends Activity {
                     GmsDocumentScanningResult scan=GmsDocumentScanningResult.fromActivityResultIntent(data);
                     if(scan==null||scan.getPages()==null)throw new IOException();
                     for(GmsDocumentScanningResult.Page page:scan.getPages()){
-                        String title="Memproses halaman "+(added.size()+1)+" dari "+scan.getPages().size();
+                        String title=Lang.text(R.string.ui_processing_page)+(added.size()+1)+Lang.text(R.string.ui_of)+scan.getPages().size();
                         runOnUiThread(()->processing(title));
                         read(page.getImageUri(),added,true);
                     }
@@ -1567,7 +1571,7 @@ public class MainActivity extends Activity {
                 });
             }catch(Exception e){
                 for(File file:added)file.delete();
-                runOnUiThread(()->{finishWork();label();toast((code<3||code>=5)?"Gagal membaca berkas. Periksa format dan sandi PDF.":"Gagal menyimpan. Periksa ruang penyimpanan.");});
+                runOnUiThread(()->{finishWork();label();toast((code<3||code>=5)?Lang.text(R.string.ui_could_not_read_the_file_check_the_format_and):Lang.text(R.string.ui_could_not_save_check_available_storage));});
             }finally{if(code==1)new File(getCacheDir(),"photo.jpg").delete();}
         });
     }
