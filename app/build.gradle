@@ -20,12 +20,11 @@ android {
         applicationId 'id.scndoc.app'
         minSdk 28
         targetSdk 35
-        versionCode 35
-        versionName '1.5'
+        versionCode 36
+        versionName '1.5.1'
     }
 }
 dependencies {
-    implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'org.opencv:opencv:4.12.0'
     testImplementation 'org.openpnp:opencv:4.9.0-0'
     implementation 'androidx.activity:activity:1.9.3'

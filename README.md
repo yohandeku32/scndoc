@@ -8,7 +8,7 @@ A free document scanner and PDF toolbox for Android 9+. Scan a stack of pages, c
 
 ## Smart Camera
 
-Tap **Pindai** and allow camera access. Choose **Galeri** at the bottom right to crop an existing photo. You can mix gallery photos and camera captures in one document. The outline follows the document. Hold still for about a second or use the shutter at any time. Tap **Otomatis** to switch to manual capture. Review the corners and any focus warning, then tap **+ Halaman** for another page or **Selesai** to edit. Blank and low-contrast pages may need manual capture.
+Tap **Scan** and allow camera access. Tap the center shutter to take a photo or **Gallery** on the left to import one. Check the corners, then tap **+ Page** to keep scanning or **Done** to edit. The thumbnail on the right shows the last saved page and the page count. Tap it to open the editor.
 
 Use **Garis bantu** at the top of the camera to switch between detected corners and a full-frame manual crop. Drag a corner to see a 3× magnified view on the opposite side. The shutter mode is independent.
 
@@ -41,7 +41,7 @@ Open **PDF Toolbox** on the home screen to merge files, reorder pages, extract a
 
 ## Appearance and privacy
 
-Open **⋮ → Pengaturan** to choose the system, light or dark theme, adjust haptic feedback, or enable Android authentication. App lock controls access to scndoc. It does not encrypt exported files.
+Open **⋮ → Settings** to change the app language, theme, or haptic feedback. SCNDOC no longer asks for device authentication. You can still password-protect PDF exports.
 
 Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and PDFs from internal folders. They remain there until permanently deleted. Use Undo for individual pages while editing.
 
@@ -51,6 +51,7 @@ Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and P
 
 | Version | Highlights |
 | --- | --- |
+| 1.5.1 | Manual shutter, gallery on the left, scan thumbnail on the right. Removed app lock. |
 | 1.5 | Choose Bahasa Indonesia or English in Settings. |
 | 1.4.2 | New SCNDOC app icon and uppercase name. |
 | 1.4.1 | Share a PDF or the current page as a JPG directly from the editor. |

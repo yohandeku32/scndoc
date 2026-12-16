@@ -13,7 +13,6 @@
     <string name="ui_move_farther_away" formatted="false">"Jauhkan kamera"</string>
     <string name="ui_add_more_light" formatted="false">"Tambah cahaya"</string>
     <string name="ui_tap_to_focus" formatted="false">"Ketuk untuk fokus"</string>
-    <string name="ui_hold_steady" formatted="false">"Tahan posisi"</string>
     <string name="ui_ready" formatted="false">"Siap"</string>
     <string name="ui_page" formatted="false">"Halaman "</string>
     <string name="ui_camera_unavailable" formatted="false">"Kamera tidak tersedia"</string>
@@ -33,7 +32,6 @@
     <string name="ui_haptic_feedback" formatted="false">"Getaran sentuh"</string>
     <string name="ui_off" formatted="false">"Mati"</string>
     <string name="ui_on" formatted="false">"Aktif"</string>
-    <string name="ui_app_lock" formatted="false">"Kunci aplikasi"</string>
     <string name="ui_camera_quality" formatted="false">"Kualitas kamera"</string>
     <string name="ui_up_to" formatted="false">"Hingga "</string>
     <string name="ui_import_resolution" formatted="false">"Resolusi impor"</string>
@@ -44,7 +42,6 @@
     <string name="ui_pdf_paper_size" formatted="false">"Kertas PDF"</string>
     <string name="ui_original" formatted="false">"Asli"</string>
     <string name="ui_save_changes" formatted="false">"Simpan perubahan"</string>
-    <string name="ui_set_up_a_screen_lock_in_android_settings" formatted="false">"Aktifkan kunci layar di pengaturan Android."</string>
     <string name="ui_settings_saved" formatted="false">"Pengaturan tersimpan"</string>
     <string name="ui_reset" formatted="false">"Atur ulang "</string>
     <string name="ui_cancel" formatted="false">"Batal"</string>
@@ -169,8 +166,6 @@
     <string name="ui_saved" formatted="false">"Tersimpan · "</string>
     <string name="ui_over_target" formatted="false">" (melebihi target)"</string>
     <string name="ui_allow_camera_access_to_photograph_stamps" formatted="false">"Izin kamera diperlukan untuk memotret stempel"</string>
-    <string name="ui_app_lock_enabled" formatted="false">"Kunci aplikasi aktif"</string>
-    <string name="ui_app_lock_was_not_enabled" formatted="false">"Kunci tidak diaktifkan"</string>
     <string name="ui_opening_editor" formatted="false">"Menyiapkan editor…"</string>
     <string name="ui_could_not_open_scan" formatted="false">"Gagal membuka hasil pindai"</string>
     <string name="ui_adding_pages" formatted="false">"Menambahkan halaman…"</string>
@@ -265,7 +260,6 @@
     <string name="ui_up_to_341" formatted="false">", hingga "</string>
     <string name="ui_pixels" formatted="false">" piksel"</string>
     <string name="ui_done" formatted="false">"Selesai"</string>
-    <string name="ui_auto" formatted="false">"Otomatis"</string>
     <string name="ui_done_346" formatted="false">"Selesai ("</string>
     <string name="ui_back_347" formatted="false">"Belakang · "</string>
     <string name="ui_front_348" formatted="false">"Depan · "</string>
@@ -294,9 +288,6 @@
     <string name="ui_document_restored" formatted="false">"Dokumen dipulihkan"</string>
     <string name="ui_could_not_delete_pdf" formatted="false">"Gagal menghapus PDF"</string>
     <string name="ui_document_deleted" formatted="false">"Dokumen dihapus"</string>
-    <string name="ui_confirm_your_identity" formatted="false">"Konfirmasi identitas"</string>
-    <string name="ui_continue" formatted="false">"Lanjutkan"</string>
-    <string name="ui_unlock_scndoc" formatted="false">"Buka SCNDOC"</string>
     <string name="ui_what_s_new" formatted="false">"Yang baru"</string>
     <string name="ui_a_scndoc_update_is_ready_to_download" formatted="false">"Pembaruan SCNDOC siap diunduh."</string>
     <string name="ui_ready_to_download" formatted="false">"Siap diunduh"</string>
@@ -328,6 +319,5 @@
     <string name="ui_is_up_to_date" formatted="false">" sudah terbaru"</string>
     <string name="ui_apk_unavailable" formatted="false">"APK belum tersedia"</string>
     <string name="ui_could_not_check_for_updates_try_again_later" formatted="false">"Tidak bisa memeriksa pembaruan. Coba lagi nanti."</string>
-    <string name="ui_biometrics_pin" formatted="false">"Biometrik / PIN"</string>
     <string name="ui_app_language" formatted="false">"Bahasa aplikasi"</string>
 </resources>

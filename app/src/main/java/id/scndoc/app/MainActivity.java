@@ -294,7 +294,6 @@ public class MainActivity extends Activity {
         int oldTheme=pref("theme",0);
         Panel.Choice theme=p.choose(Lang.text(R.string.ui_theme),new String[]{Lang.text(R.string.ui_system),Lang.text(R.string.ui_light),Lang.text(R.string.ui_dark)},oldTheme);
         Panel.Choice touch=p.choose(Lang.text(R.string.ui_haptic_feedback),new String[]{Lang.text(R.string.ui_off),Lang.text(R.string.ui_on)},haptics?1:0);
-        Panel.Choice lock=p.choose(Lang.text(R.string.ui_app_lock),new String[]{Lang.text(R.string.ui_off),Lang.text(R.string.ui_biometrics_pin)},UnlockActivity.enabled(this)?1:0);
         SharedPreferences cameraPrefs=getSharedPreferences(ScanQuality.PREFS,MODE_PRIVATE);
         int qualityIndex=ScanQuality.index(cameraPrefs.getInt(ScanQuality.KEY,-1),pref("resolution",2));
         Panel.Choice captureQuality=p.choose(Lang.text(R.string.ui_camera_quality),ScanQuality.LABELS,qualityIndex);
@@ -323,14 +322,8 @@ public class MainActivity extends Activity {
         Panel.Choice page=p.choose(Lang.text(R.string.ui_pdf_paper_size),new String[]{Lang.text(R.string.ui_original),"A4","F4"},pref("paper",0));
         p.note("A4  210 × 297 mm     ·     F4  210 × 330 mm");
         p.action(Lang.text(R.string.ui_save_changes),true,()->{
-            boolean enable=lock.selected==1&&!UnlockActivity.enabled(this);
-            if(enable&&androidx.biometric.BiometricManager.from(this).canAuthenticate(UnlockActivity.METHODS)
-                    !=androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS){
-                toast(Lang.text(R.string.ui_set_up_a_screen_lock_in_android_settings));return;
-            }
             paper=page.selected;
             haptics=touch.selected==1;
-            if(lock.selected==0)UnlockActivity.set(this,false);
             cameraPrefs.edit().putInt(ScanQuality.KEY,captureQuality.selected).apply();
             getPreferences(0).edit().putInt("theme",theme.selected).putInt("haptics",touch.selected).putInt("resolution",resolution.selected)
                 .putInt("defaultFilter",effect.selected).putInt("defaultStrength",amount.getProgress())
@@ -338,10 +331,7 @@ public class MainActivity extends Activity {
             boolean refresh=theme.selected!=oldTheme||wasEnglish!=(language.selected==1);
             if(wasEnglish!=(language.selected==1))Lang.select(this,language.selected==1);
             p.close();
-            if(enable){
-                refreshAfterUnlock=refresh;
-                startActivityForResult(new Intent(this,UnlockActivity.class),UnlockActivity.ENABLE);
-            }else if(refresh)recreate();
+            if(refresh)recreate();
             else toast(Lang.text(R.string.ui_settings_saved));
         });
         p.show();
@@ -570,7 +560,6 @@ public class MainActivity extends Activity {
         tab(false);show();
     }
     void handleBack(){
-        if(awaitingUnlock)return;
         if(trash.page!=null){trash.close();return;}
         if(!pages.isEmpty()||busy){homeScreen();return;}
         if(filesOnly||search.hasFocus()||search.length()>0){tab(false);return;}
@@ -909,20 +898,12 @@ public class MainActivity extends Activity {
     }
     final Updates updates=new Updates(this);
     boolean paused=true;
-    boolean isStoppedForUpdate(){return paused||awaitingUnlock;}
-    boolean awaitingUnlock,refreshAfterUnlock;
-    @Override protected void onStart(){
-        super.onStart();
-        awaitingUnlock=UnlockActivity.enter(this,awaitingUnlock);
-    }
-    @Override protected void onStop(){
-        UnlockActivity.leave(this);super.onStop();
-    }
+    boolean isStoppedForUpdate(){return paused;}
     protected void onPause(){paused=true;super.onPause();}
     protected void onResume(){
         paused=false;
         super.onResume();
-        if(!awaitingUnlock&&!isFinishing())updates.resume();
+        if(!isFinishing())updates.resume();
     }
     void initLayout(){
         topHome=line(root);topHome.setPadding(dp(6),dp(5),0,dp(5));
@@ -1482,14 +1463,6 @@ public class MainActivity extends Activity {
     }
     protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
-        if(UnlockActivity.handle(this,code,result)){
-            awaitingUnlock=false;
-            if(code==UnlockActivity.ENABLE){
-                if(refreshAfterUnlock){refreshAfterUnlock=false;recreate();}
-                else toast(result==RESULT_OK?Lang.text(R.string.ui_app_lock_enabled):Lang.text(R.string.ui_app_lock_was_not_enabled));
-            }
-            return;
-        }
         if(code==701){updates.permissionResult();return;}
         if(code==810){pdfTools.deliver(result,data);return;}
         if(signatures.result(code,result,data))return;

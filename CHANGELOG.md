@@ -1,5 +1,11 @@
 # SCNDOC changelog
 
+## 1.5.1
+
+- Smart Camera now takes photos only when you tap the shutter. Edge detection and crop guides remain available.
+- Gallery is on the left. Tap the latest scan thumbnail on the right to open the saved pages in the editor.
+- Removed biometric and PIN app lock, including previously enabled locks. Anyone with access to your unlocked phone can open SCNDOC. PDF password protection is unchanged.
+
 ## 1.5
 
 - Choose Bahasa Indonesia or English in Settings. SCNDOC remembers your choice across restarts.

@@ -13,7 +13,6 @@
     <string name="ui_move_farther_away" formatted="false">"Move farther away"</string>
     <string name="ui_add_more_light" formatted="false">"Add more light"</string>
     <string name="ui_tap_to_focus" formatted="false">"Tap to focus"</string>
-    <string name="ui_hold_steady" formatted="false">"Hold steady"</string>
     <string name="ui_ready" formatted="false">"Ready"</string>
     <string name="ui_page" formatted="false">"Page "</string>
     <string name="ui_camera_unavailable" formatted="false">"Camera unavailable"</string>
@@ -33,7 +32,6 @@
     <string name="ui_haptic_feedback" formatted="false">"Haptic feedback"</string>
     <string name="ui_off" formatted="false">"Off"</string>
     <string name="ui_on" formatted="false">"On"</string>
-    <string name="ui_app_lock" formatted="false">"App lock"</string>
     <string name="ui_camera_quality" formatted="false">"Camera quality"</string>
     <string name="ui_up_to" formatted="false">"Up to "</string>
     <string name="ui_import_resolution" formatted="false">"Import resolution"</string>
@@ -44,7 +42,6 @@
     <string name="ui_pdf_paper_size" formatted="false">"PDF paper size"</string>
     <string name="ui_original" formatted="false">"Original"</string>
     <string name="ui_save_changes" formatted="false">"Save changes"</string>
-    <string name="ui_set_up_a_screen_lock_in_android_settings" formatted="false">"Set up a screen lock in Android settings."</string>
     <string name="ui_settings_saved" formatted="false">"Settings saved"</string>
     <string name="ui_reset" formatted="false">"Reset "</string>
     <string name="ui_cancel" formatted="false">"Cancel"</string>
@@ -169,8 +166,6 @@
     <string name="ui_saved" formatted="false">"Saved · "</string>
     <string name="ui_over_target" formatted="false">" (over target)"</string>
     <string name="ui_allow_camera_access_to_photograph_stamps" formatted="false">"Allow camera access to photograph stamps"</string>
-    <string name="ui_app_lock_enabled" formatted="false">"App lock enabled"</string>
-    <string name="ui_app_lock_was_not_enabled" formatted="false">"App lock was not enabled"</string>
     <string name="ui_opening_editor" formatted="false">"Opening editor…"</string>
     <string name="ui_could_not_open_scan" formatted="false">"Could not open scan"</string>
     <string name="ui_adding_pages" formatted="false">"Adding pages…"</string>
@@ -265,7 +260,6 @@
     <string name="ui_up_to_341" formatted="false">", up to "</string>
     <string name="ui_pixels" formatted="false">" pixels"</string>
     <string name="ui_done" formatted="false">"Done"</string>
-    <string name="ui_auto" formatted="false">"Auto"</string>
     <string name="ui_done_346" formatted="false">"Done ("</string>
     <string name="ui_back_347" formatted="false">"Back · "</string>
     <string name="ui_front_348" formatted="false">"Front · "</string>
@@ -294,9 +288,6 @@
     <string name="ui_document_restored" formatted="false">"Document restored"</string>
     <string name="ui_could_not_delete_pdf" formatted="false">"Could not delete PDF"</string>
     <string name="ui_document_deleted" formatted="false">"Document deleted"</string>
-    <string name="ui_confirm_your_identity" formatted="false">"Confirm your identity"</string>
-    <string name="ui_continue" formatted="false">"Continue"</string>
-    <string name="ui_unlock_scndoc" formatted="false">"Unlock SCNDOC"</string>
     <string name="ui_what_s_new" formatted="false">"What’s new"</string>
     <string name="ui_a_scndoc_update_is_ready_to_download" formatted="false">"A SCNDOC update is ready to download."</string>
     <string name="ui_ready_to_download" formatted="false">"Ready to download"</string>
@@ -328,6 +319,5 @@
     <string name="ui_is_up_to_date" formatted="false">" is up to date"</string>
     <string name="ui_apk_unavailable" formatted="false">"APK unavailable"</string>
     <string name="ui_could_not_check_for_updates_try_again_later" formatted="false">"Could not check for updates. Try again later."</string>
-    <string name="ui_biometrics_pin" formatted="false">"Biometrics / PIN"</string>
     <string name="ui_app_language" formatted="false">"App language"</string>
 </resources>

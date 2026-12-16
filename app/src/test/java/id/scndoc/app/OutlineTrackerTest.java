@@ -20,7 +20,7 @@ public class OutlineTrackerTest {
             assertArrayEquals(page(0),tracker.update(q,i*125),.00001f);
         }
     }
-    @Test public void jumpNeedsConfirmationAndNeverTriggersShutter(){
+    @Test public void jumpNeedsConfirmation(){
         start();
         assertArrayEquals(page(0),tracker.update(page(.1f),250),.00001f);
         assertNull(tracker.observation);
@@ -41,14 +41,11 @@ public class OutlineTrackerTest {
         tracker.update(r,250);
         assertArrayEquals(q,tracker.observation,.00001f);
     }
-    @Test public void slowPanMovesOutlineWithoutFiring(){
+    @Test public void slowPanMovesOutline(){
         start();
-        FocusGuide g=new FocusGuide();
         for(int i=1;i<=12;i++){
             float[] result=tracker.update(page(i*.007f),125+i*125);
             assertNotNull(result);
-            g.update(tracker.observation,150,.04f,125+i*125);
-            assertTrue(g.progress<1);
             if(i==12)assertTrue(result[0]>.21f);
         }
     }

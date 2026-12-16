@@ -30,15 +30,16 @@ public final class SmartCamera extends ComponentActivity {
     final OutlineTracker tracker=new OutlineTracker();
     final ActivityResultLauncher<PickVisualMediaRequest> photoPicker=
         registerForActivityResult(new PickVisualMedia(),this::pickedPhoto);
-    final FocusGuide guide=new FocusGuide();
+    FrameLayout pageButton;
+    ImageView thumbnail;
     LifecycleCameraController camera;
     PreviewView preview;
     LinearLayout root;
     FrameLayout stage;
     Outline outline;
-    TextView hint,mode,done,light,title;
+    TextView hint,countLabel,light,title;
     View shutter,controls;
-    boolean auto,torch,started,delivered,foreground;
+    boolean torch,started,delivered,foreground;
     volatile boolean working,review;
     long lastSample,holdUntil;
     int limit;
@@ -77,7 +78,7 @@ public final class SmartCamera extends ComponentActivity {
         cameraPrefs=getSharedPreferences(ScanQuality.PREFS,MODE_PRIVATE);
         showOutline=cameraPrefs.getBoolean(SHOW_OUTLINE,true);
         quality=ScanQuality.index(cameraPrefs.getInt(ScanQuality.KEY,-1),getIntent().getIntExtra("previous",2));
-        auto=getPreferences(0).getBoolean("auto",true);
+
         if(saved!=null){
             ArrayList<String> list=saved.getStringArrayList("pages");
             if(list!=null)pages.addAll(list);
@@ -116,7 +117,7 @@ public final class SmartCamera extends ComponentActivity {
         toggle.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff377762,0xff545b60}));
         toggle.setOnCheckedChangeListener((view,checked)->{
             showOutline=checked;
-            guide.reset();holdUntil=SystemClock.elapsedRealtime()+400;
+            holdUntil=SystemClock.elapsedRealtime()+400;
             cameraPrefs.edit().putBoolean(SHOW_OUTLINE,checked).apply();
             outline.invalidate();
         });
@@ -149,29 +150,33 @@ public final class SmartCamera extends ComponentActivity {
         badge.bottomMargin=dp(18);stage.addView(hint,badge);
         LinearLayout bottom=bar();controls=bottom;
         bottom.setPadding(dp(8),dp(16),dp(8),dp(20));
-        mode=button(bottom,"",()->{
-            auto=!auto;getPreferences(0).edit().putBoolean("auto",auto).apply();
-            guide.reset();updateButtons();
-        });
-        shutter=new View(this);shutter.setContentDescription(Lang.text(R.string.ui_take_photo));
-        GradientDrawable circle=shape(Color.WHITE,40);circle.setStroke(dp(4),0xff8bf2ce);
-        shutter.setBackground(circle);shutter.setOnClickListener(v->capture());
-        bottom.addView(shutter,dp(70),dp(70));
         TextView gallery=button(bottom,Lang.text(R.string.ui_gallery),this::openGallery);
         gallery.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
         android.graphics.drawable.Drawable symbol=getDrawable(R.drawable.ic_gallery).mutate();
         symbol.setTint(Color.WHITE);
         gallery.setCompoundDrawablesWithIntrinsicBounds(null,symbol,null,null);
         gallery.setCompoundDrawablePadding(dp(3));
-        done=label("",14);
-        done.setBackground(shape(0xd9222528,24));
-        done.setPadding(dp(16),0,dp(16),0);
-        done.setOnClickListener(v->{if(!working&&!review&&!choosing&&!awaitingUnlock)finishPages();});
-        FrameLayout.LayoutParams finishPos=new FrameLayout.LayoutParams(-2,dp(48),Gravity.END|Gravity.TOP);
-        finishPos.setMargins(dp(14),dp(10),dp(14),0);
-        stage.addView(done,finishPos);
-        mode.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
-        done.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
+        shutter=new View(this);shutter.setContentDescription(Lang.text(R.string.ui_take_photo));
+        GradientDrawable circle=shape(Color.WHITE,40);circle.setStroke(dp(4),0xff8bf2ce);
+        shutter.setBackground(circle);shutter.setOnClickListener(v->capture());
+        bottom.addView(shutter,dp(70),dp(70));
+        FrameLayout right=new FrameLayout(this);
+        bottom.addView(right,new LinearLayout.LayoutParams(0,dp(70),1));
+        pageButton=new FrameLayout(this);
+        right.addView(pageButton,new FrameLayout.LayoutParams(dp(64),dp(64),Gravity.CENTER));
+        thumbnail=new ImageView(this);
+        thumbnail.setBackground(shape(Color.WHITE,10));
+        thumbnail.setClipToOutline(true);
+        thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        pageButton.addView(thumbnail,new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.CENTER));
+        countLabel=label("",12);
+        countLabel.setTextColor(0xff102720);
+        countLabel.setBackground(shape(0xff8bf2ce,12));
+        countLabel.setMinWidth(dp(24));
+        countLabel.setPadding(dp(5),0,dp(5),0);
+        countLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        pageButton.addView(countLabel,new FrameLayout.LayoutParams(-2,dp(24),Gravity.BOTTOM|Gravity.END));
+        pageButton.setOnClickListener(v->{if(!working&&!review&&!choosing&&foreground)finishPages();});
         shutter.setElevation(dp(5));
         updateButtons();setContentView(full);
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)startCamera();
@@ -216,7 +221,7 @@ public final class SmartCamera extends ComponentActivity {
     }
     void chooseQuality(){
         if(working||review||choosing)return;
-        choosing=true;guide.reset();outline.invalidate();
+        choosing=true;outline.invalidate();
         android.app.Dialog sheet=new android.app.Dialog(this);
         sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout list=new LinearLayout(this);
@@ -256,7 +261,7 @@ public final class SmartCamera extends ComponentActivity {
         sheet.setContentView(scroll);
         sheet.setCanceledOnTouchOutside(true);
         sheet.setOnDismissListener(dialog->{
-            choosing=false;guide.reset();tracker.reset();holdUntil=SystemClock.elapsedRealtime()+500;
+            choosing=false;tracker.reset();holdUntil=SystemClock.elapsedRealtime()+500;
         });
         Window window=sheet.getWindow();
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -267,14 +272,33 @@ public final class SmartCamera extends ComponentActivity {
     void toggleLight(){
         if(!started||review)return;
         torch=!torch;camera.enableTorch(torch);
-        light.setTextColor(torch?0xff8bf2ce:Color.WHITE);guide.reset();tracker.reset();
+        light.setTextColor(torch?0xff8bf2ce:Color.WHITE);tracker.reset();
     }
     void updateButtons(){
-        mode.setText(auto?Lang.text(R.string.ui_auto):"Manual");
-        mode.setTextColor(auto?0xff8bf2ce:Color.WHITE);
-        done.setText(Lang.text(R.string.ui_done_346)+pages.size()+")");
-        done.setVisibility(pages.isEmpty()?View.GONE:View.VISIBLE);
-
+        pageButton.setVisibility(pages.isEmpty()?View.INVISIBLE:View.VISIBLE);
+        if(pages.isEmpty())return;
+        countLabel.setText(String.valueOf(pages.size()));
+        pageButton.setContentDescription(Lang.text(R.string.ui_done_346)+pages.size()+")");
+        String name=pages.get(pages.size()-1);
+        if(name.equals(thumbnail.getTag()))return;
+        thumbnail.setTag(name);
+        thumbnail.setImageResource(R.drawable.ic_gallery);
+        File file=new File(getCacheDir(),name);
+        int edge=dp(48);
+        worker.execute(()->{
+            BitmapFactory.Options opts=new BitmapFactory.Options();
+            opts.inJustDecodeBounds=true;
+            BitmapFactory.decodeFile(file.getPath(),opts);
+            if(opts.outWidth<=0||opts.outHeight<=0)return;
+            opts.inJustDecodeBounds=false;
+            opts.inSampleSize=1;
+            while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>edge*2)opts.inSampleSize*=2;
+            Bitmap image=BitmapFactory.decodeFile(file.getPath(),opts);
+            if(image!=null)runOnUiThread(()->{
+                if(!isDestroyed()&&!isFinishing()&&name.equals(thumbnail.getTag()))thumbnail.setImageBitmap(image);
+                else image.recycle();
+            });
+        });
     }
 
     void analyze(ImageProxy frame){
@@ -306,14 +330,14 @@ public final class SmartCamera extends ComponentActivity {
             float[] corners=FocusGuide.rotate(q,frame.getImageInfo().getRotationDegrees());
             int brightness=(int)(sum/y.length);
             runOnUiThread(()->{
-                if(awaitingUnlock||!foreground||working||review||choosing||!started||isFinishing()||now<holdUntil||
+                if(!foreground||working||review||choosing||!started||isFinishing()||now<holdUntil||
                         SystemClock.elapsedRealtime()-now>350)return;
                 outline.points=tracker.update(corners,now);
-                String message=guide.update(tracker.observation,brightness,detail,now);
+                String message=FocusGuide.check(tracker.observation,brightness,detail);
                 outline.invalidate();
                 String side=limit==0?"":limit==1||!pages.isEmpty()?Lang.text(R.string.ui_back_347):Lang.text(R.string.ui_front_348);
-                hint.setText(side+guideLabel(!auto&&FocusGuide.HOLD.equals(message)?FocusGuide.READY:message));
-                if(auto&&guide.progress>=1)capture();
+                hint.setText(side+guideLabel(message));
+
             });
         }finally{frame.close();}
     }
@@ -330,19 +354,16 @@ public final class SmartCamera extends ComponentActivity {
                 if(i==0)p.moveTo(x,y);else p.lineTo(x,y);
             }
             p.close();pen.setStyle(Paint.Style.FILL);pen.setColor(0x146efac4);c.drawPath(p,pen);
-            pen.setStyle(Paint.Style.STROKE);pen.setColor(guide.progress>0?0xff80ffcf:Color.WHITE);c.drawPath(p,pen);
+            pen.setStyle(Paint.Style.STROKE);pen.setColor(0xff80ffcf);c.drawPath(p,pen);
             }
-            if(auto&&guide.progress>0){
-                float x=getWidth()/2f,r=dp(22),y=getHeight()/2f;
-                c.drawArc(x-r,y-r,x+r,y+r,-90,360*guide.progress,false,pen);
-            }
+
         }
     }
 
     void openGallery(){
-        if(awaitingUnlock||working||review||choosing||!foreground)return;
+        if(working||review||choosing||!foreground)return;
         if(limit>0&&pages.size()>=limit){finishPages();return;}
-        working=true;guide.reset();tracker.reset();outline.points=null;outline.invalidate();
+        working=true;tracker.reset();outline.points=null;outline.invalidate();
         if(torch&&started)toggleLight();
         toggle.setEnabled(false);
         try{
@@ -361,12 +382,12 @@ public final class SmartCamera extends ComponentActivity {
     }
     void resumeCamera(String message){
         working=false;toggle.setEnabled(true);shutter.setAlpha(1);
-        guide.reset();tracker.reset();holdUntil=SystemClock.elapsedRealtime()+1500;
+        tracker.reset();holdUntil=SystemClock.elapsedRealtime()+1500;
         hint.setText(message);
     }
     void capture(){
-        if(awaitingUnlock||!started||working||review||choosing||!foreground)return;
-        working=true;toggle.setEnabled(false);guide.reset();hint.setText(Lang.text(R.string.ui_taking_photo));
+        if(!started||working||review||choosing||!foreground)return;
+        working=true;toggle.setEnabled(false);hint.setText(Lang.text(R.string.ui_taking_photo));
         shutter.setAlpha(.4f);
         try{
             raw=File.createTempFile("capture-",".jpg",getCacheDir());
@@ -420,7 +441,7 @@ public final class SmartCamera extends ComponentActivity {
                 // Keep the crop handles unobstructed.
                 hint.setVisibility(View.GONE);
                 title.setText(soft?Lang.text(R.string.ui_check_focus):Lang.text(R.string.ui_crop));
-                controls.setVisibility(View.GONE);done.setVisibility(View.GONE);
+                controls.setVisibility(View.GONE);
                 TextView guideText=label(soft?Lang.text(R.string.ui_the_photo_may_be_blurry_check_it_before_cont):Lang.text(R.string.ui_adjust_the_page_corners),14);
                 guideText.setTextColor(soft?0xffffd17a:Color.WHITE);
                 root.addView(guideText,-1,dp(38));
@@ -475,7 +496,7 @@ public final class SmartCamera extends ComponentActivity {
         hint.setText(Lang.text(R.string.ui_point_at_the_next_page));
         if(camera.getCameraInfo()!=null&&camera.getCameraInfo().hasFlashUnit())light.setVisibility(View.VISIBLE);
         tracker.reset();outline.points=null;outline.setVisibility(View.VISIBLE);shutter.setAlpha(1);
-        guide.reset();updateButtons();holdUntil=SystemClock.elapsedRealtime()+1500;review=false;
+        updateButtons();holdUntil=SystemClock.elapsedRealtime()+1500;review=false;
     }
     void finishPages(){
         if(pages.isEmpty())return;
@@ -488,17 +509,7 @@ public final class SmartCamera extends ComponentActivity {
         if(working)return;
         if(review)retake();else if(!pages.isEmpty())finishPages();else finish();
     }
-    boolean awaitingUnlock;
-    @Override protected void onStart(){
-        super.onStart();awaitingUnlock=UnlockActivity.enter(this,awaitingUnlock);
-    }
-    @Override protected void onStop(){
-        UnlockActivity.leave(this);super.onStop();
-    }
-    @Override protected void onActivityResult(int code,int result,Intent data){
-        super.onActivityResult(code,result,data);
-        if(UnlockActivity.handle(this,code,result))awaitingUnlock=false;
-    }
+
     private String guideLabel(String value){
         switch(value){
             case FocusGuide.ALIGN: return Lang.text(R.string.ui_point_at_the_document);
@@ -506,12 +517,12 @@ public final class SmartCamera extends ComponentActivity {
             case FocusGuide.BACK: return Lang.text(R.string.ui_move_farther_away);
             case FocusGuide.LIGHT: return Lang.text(R.string.ui_add_more_light);
             case FocusGuide.FOCUS: return Lang.text(R.string.ui_tap_to_focus);
-            case FocusGuide.HOLD: return Lang.text(R.string.ui_hold_steady);
+
             case FocusGuide.READY: return Lang.text(R.string.ui_ready);
             default: return value;
         }
     }
-    @Override protected void onResume(){super.onResume();foreground=true;guide.reset();tracker.reset();outline.points=null;outline.invalidate();}
+    @Override protected void onResume(){super.onResume();foreground=true;tracker.reset();outline.points=null;outline.invalidate();}
     @Override protected void onPause(){foreground=false;super.onPause();}
     @Override protected void onDestroy(){
         if(camera!=null){camera.clearImageAnalysisAnalyzer();camera.unbind();}

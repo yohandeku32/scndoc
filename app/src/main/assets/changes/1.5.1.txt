@@ -1,0 +1,3 @@
+• Tekan tombol tengah untuk memotret. Deteksi tepi dan garis bantu tetap tersedia.
+• Galeri di kiri. Ketuk pratinjau halaman terakhir di kanan untuk membuka hasil pindai di editor.
+• Kunci aplikasi dihapus, termasuk yang sebelumnya aktif. Siapa pun yang dapat mengakses HP yang terbuka bisa membuka SCNDOC. Kata sandi PDF tetap tersedia.

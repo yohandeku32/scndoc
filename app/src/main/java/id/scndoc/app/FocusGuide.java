@@ -3,14 +3,7 @@ package id.scndoc.app;
 final class FocusGuide {
     static final String ALIGN="Arahkan ke dokumen", CLOSER="Dekatkan kamera",
         BACK="Jauhkan kamera", LIGHT="Tambah cahaya", FOCUS="Ketuk untuk fokus",
-        HOLD="Tahan posisi", READY="Siap";
-    private float[] anchor;
-    private long since, last;
-    private int count;
-    float progress;
-
-    void reset(){anchor=null;progress=0;count=0;}
-
+        READY="Siap";
     // Strong interior gradients distinguish legible strokes from a defocused page.
     static float detail(int[] y,int w,int h,float[] q){
         int strong=0,total=0;
@@ -41,18 +34,6 @@ final class FocusGuide {
         if(area<.34)return CLOSER;
         if(sharpness<.007f)return FOCUS;
         return READY;
-    }
-
-    String update(float[] q,int brightness,float detail,long now){
-        String reason=check(q,brightness,detail);
-        if(!READY.equals(reason)){reset();return reason;}
-        boolean moved=anchor==null||now-last>450;
-        for(int i=0;!moved&&i<8;i++)moved=Math.abs(anchor[i]-q[i])>.018f;
-        last=now;
-        if(moved){anchor=q.clone();since=now;count=0;}
-        count++;
-        progress=Math.min(1f,Math.min(count/6f,(now-since)/950f));
-        return progress>=1?READY:HOLD;
     }
 
     static float[] rotate(float[] q,int degrees){
