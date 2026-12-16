@@ -930,9 +930,11 @@ public class MainActivity extends Activity {
         action(topEdit,R.drawable.ic_prev,"Kembali ke beranda",this::homeScreen);
         menuButton(topEdit,true);
         pageInfo=text("",13,ink);pageInfo.setGravity(Gravity.CENTER);
+        pageInfo.setSingleLine();pageInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
         pageInfo.setTypeface(Typeface.create("sans-serif-medium",0));
         topEdit.addView(pageInfo,new LinearLayout.LayoutParams(0,dp(58),1));
         action(topEdit,R.drawable.ic_folder,"Simpan ke folder",this::folders);
+        action(topEdit,R.drawable.ic_share,"Bagikan",this::shareMenu);
         Button exportButton=button("Ekspor",true,this::exportMenu);
         topEdit.addView(exportButton,dp(82),dp(40));
         status=text("",13,teal);status.setVisibility(View.GONE);status.setGravity(Gravity.CENTER);root.addView(status,-1,-2);
@@ -979,6 +981,7 @@ public class MainActivity extends Activity {
     }
     public void onCreate(Bundle state){
         super.onCreate(state);
+        worker.execute(this::clearOldShares);
         configureTheme();
         getWindow().setStatusBarColor(mist);
         getWindow().setNavigationBarColor(mist);
@@ -1152,6 +1155,56 @@ public class MainActivity extends Activity {
         p.action("Kembali",false,()->{p.close();folders();});
         if(!pages.isEmpty())p.action("Simpan di sini",true,()->{p.close();exportMenu(dir);});
         p.show();
+    }
+    void clearOldShares(){
+        File[] files=new File(getCacheDir(),"shares").listFiles();
+        long cutoff=System.currentTimeMillis()-86400000L;
+        if(files!=null)for(File file:files)if(file.lastModified()<cutoff)file.delete();
+    }
+    void shareMenu(){
+        if(current()==null)return;
+        Panel panel=new Panel(this,"Bagikan",R.drawable.ic_share,Panel.GREEN,false);
+        panel.action("PDF · Semua halaman ("+pages.size()+")",true,()->{panel.close();shareDocument(true);});
+        panel.action("JPG · Halaman "+(index+1),false,()->{panel.close();shareDocument(false);});
+        panel.show();
+    }
+    void shareDocument(boolean pdf){
+        if(busy||current()==null)return;
+        busy=true;
+        processing("Menyiapkan "+(pdf?"PDF":"JPG")+"…");
+        worker.execute(()->{
+            File file=null;
+            try{
+                clearOldShares();
+                File dir=new File(getCacheDir(),"shares");
+                if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
+                file=File.createTempFile("scndoc-",pdf?".pdf":".jpg",dir);
+                try(OutputStream out=new FileOutputStream(file)){
+                    writeDocument(out,pdf,1f,JPG[pref("jpg",2)]);
+                }
+                Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".updates",file);
+                Intent send=new Intent(Intent.ACTION_SEND)
+                    .setType(pdf?"application/pdf":"image/jpeg")
+                    .putExtra(Intent.EXTRA_STREAM,uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri("scndoc",uri));
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing())return;
+                    boolean cancelled=returnRequested;
+                    finishWork();
+                    if(cancelled||!hasWindowFocus())return;
+                    try{startActivity(Intent.createChooser(send,"Bagikan"));}
+                    catch(ActivityNotFoundException e){toast("Tidak ada aplikasi untuk berbagi");}
+                });
+            }catch(IOException|RuntimeException|OutOfMemoryError e){
+                if(file!=null)file.delete();
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing())return;
+                    finishWork();
+                    toast("Gagal menyiapkan dokumen");
+                });
+            }
+        });
     }
     void exportMenu(){exportMenu(null);}
     void exportMenu(File dir){
