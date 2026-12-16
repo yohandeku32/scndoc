@@ -1,5 +1,10 @@
 # SCNDOC changelog
 
+## 1.5.3
+
+- The launcher icon now matches the app theme. Dark uses a white folded S on black with mint scan corners. Light uses a black S on white with green accents.
+- With System selected, SCNDOC checks the device theme when the app opens.
+
 ## 1.5.2
 
 - Smart Camera now supports portrait and landscape framing.

@@ -1,0 +1,2 @@
+• Ikon layar utama mengikuti tema aplikasi. Tema gelap menggunakan latar hitam dan tema terang menggunakan latar putih.
+• Jika memilih Sistem, SCNDOC menyesuaikan ikon dengan tema HP saat aplikasi dibuka.

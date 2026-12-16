@@ -968,6 +968,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         worker.execute(this::clearOldShares);
         configureTheme();
+        LauncherIcon.sync(this,dark);
         getWindow().setStatusBarColor(mist);
         getWindow().setNavigationBarColor(mist);
         getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
