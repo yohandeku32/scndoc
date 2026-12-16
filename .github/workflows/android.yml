@@ -105,7 +105,8 @@ jobs:
           tag="v$name-$code"
           [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)+-[0-9]+$ ]]
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
-          notes="app/src/main/assets/changes/$name.txt"
+          notes="$RUNNER_TEMP/notes.txt"
+          awk -v version="$name" '/^## / {active=($2==version);next} active && NF {print}' CHANGELOG.md > "$notes"
           test -s "$notes" || { echo "::error::Catatan rilis $name belum diisi"; exit 1; }
           gh release create "$tag" scndoc.apk --target "$GITHUB_SHA" --title "scndoc $name" --notes-file "$notes"
           gh release view "$tag" --json body,assets,url > "$RUNNER_TEMP/release.json"
@@ -116,4 +117,36 @@ jobs:
           apk = next(a for a in data['assets'] if a['name'] == 'scndoc.apk')
           assert apk['size'] == pathlib.Path('scndoc.apk').stat().st_size
           print(data['url'], apk['size'])
+          PY
+
+  sync-notes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Sync published release descriptions from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          def api(*args):
+              return json.loads(subprocess.check_output(['gh', 'api', *args]))
+          sections = re.split(r'^## ([0-9.]+)$', pathlib.Path('CHANGELOG.md').read_text(), flags=re.M)
+          notes = dict(zip(sections[1::2], sections[2::2]))
+          endpoint = 'repos/{owner}/{repo}/releases'
+          for release in api(endpoint + '?per_page=100'):
+              tag = release['tag_name']
+              match = re.fullmatch(r'v([0-9.]+)-[0-9]+', tag)
+              if not match or release['draft'] or release['prerelease']:
+                  continue
+              body = notes.get(match[1], '').strip()
+              if body and (release['body'] or '').strip() != body:
+                  result = api(endpoint + '/' + str(release['id']), '-X', 'PATCH', '-f', 'body=' + body)
+                  assert result['body'].strip() == body
+                  print('Updated', tag)
           PY

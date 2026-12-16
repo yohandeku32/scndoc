@@ -47,8 +47,12 @@ Open **⋮ → Tempat Sampah** on the home screen to restore deleted scans and P
 
 ## Release history
 
+[Full changelog](CHANGELOG.md)
+
 | Version | Highlights |
 | --- | --- |
+| 1.4.2 | New SCNDOC app icon and uppercase name. |
+| 1.4.1 | Share a PDF or the current page as a JPG directly from the editor. |
 | 1.4 | Combined signature and stamp tools, named stamp collections and transparent PNG export. |
 | 1.3.2 | Import a gallery photo from the camera and review its corners before adding it. |
 | 1.3 | Theme preferences, haptics, page transitions, trash and optional app lock. |
